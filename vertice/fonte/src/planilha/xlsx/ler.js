@@ -7,7 +7,7 @@
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
 import { zipDoExcel } from './zipDoExcel.js';
-import { lerExternos, lerIter } from './externosXlsx.js'; import { caixasDaPeca } from '../caixaCelula.js';
+import { lerExternos, lerIter } from './externosXlsx.js'; import { caixasDaPeca } from './caixaXlsx.js';
 import { lerMinis } from '../minigraficos.js'; import { lerFotos, lerFundo } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
 import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */

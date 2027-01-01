@@ -7,6 +7,7 @@ import { lerXlsx } from '../../src/planilha/xlsx/ler.js';
 import { gravarXlsx } from '../../src/planilha/xlsx/gravar.js';
 import { lerZip } from '../../src/planilha/xlsx/zip.js';
 import * as CX from '../../src/planilha/caixaCelula.js';
+import { caixasDaPeca } from '../../src/planilha/xlsx/caixaXlsx.js';
 import * as L from '../../src/planilha/limparMais.js';
 import { limparFormatos } from '../../src/planilha/operacoes.js';
 import { normalizarPlanilha } from '../../src/planilha/modelo.js';
@@ -25,7 +26,7 @@ test('Caixa de Seleção: inserir, alternar e apagar como no Excel', () => {
 test('Caixa de Seleção: ida e volta do .xlsx com a peça do Excel 365; sem caixa, a peça não vai', async () => {
   const c = await amostra(), e = (k) => c.estilos[c.abas[c.ordem[0]].cel[k].s]; assert.deepEqual([e('B2').ck, e('B3').ck, c.abas[c.ordem[0]].cel.B3.v], [true, true, false]); const g = await gravarXlsx(c, new Motor(c)), z = lerZip(g.bytes || g), t = async (n) => z.texto(n);
   assert.match(await t('xl/featurePropertyBag/featurePropertyBag.xml'), /type="Checkbox"/); assert.match(await t('xl/_rels/workbook.xml.rels'), /FeaturePropertyBag/); assert.match(await t('[Content_Types].xml'), /featurepropertybag\+xml/); assert.match(await t('xl/styles.xml'), /xfComplement i="0"/); const v = (await lerXlsx(g.bytes || g)).conteudo; assert.equal(v.estilos[v.abas[v.ordem[0]].cel.B4.s].ck, true);
-  const s = mk({ A1: { v: true } }), y = lerZip((await gravarXlsx(s, new Motor(s))).bytes); assert.ok(!(await y.texto('[Content_Types].xml')).includes('featureproperty')); assert.deepEqual([...CX.caixasDaPeca('<F><bag type="Outro"/><bag type="Checkbox"/><bag type="XFControls"><bagId k="CellControl">1</bagId></bag><bag type="XFComplement"><bagId k="x">0</bagId></bag><bag type="XFComplement"><bagId k="x">2</bagId></bag><bag type="XFComplements"><a k="m"><bagId>3</bagId><bagId>4</bagId></a></bag></F>')], [1]);
+  const s = mk({ A1: { v: true } }), y = lerZip((await gravarXlsx(s, new Motor(s))).bytes); assert.ok(!(await y.texto('[Content_Types].xml')).includes('featureproperty')); assert.deepEqual([...caixasDaPeca('<F><bag type="Outro"/><bag type="Checkbox"/><bag type="XFControls"><bagId k="CellControl">1</bagId></bag><bag type="XFComplement"><bagId k="x">0</bagId></bag><bag type="XFComplement"><bagId k="x">2</bagId></bag><bag type="XFComplements"><a k="m"><bagId>3</bagId><bagId>4</bagId></a></bag></F>')], [1]);
 });
 test('Limpar Tudo, Comentários e Hiperlinks', () => {
   const c = mk({ A1: { v: 1, s: 1 }, A2: { v: 'x', lk: { u: 'https://exemplo.com' }, s: 2 }, B1: { v: 9 } }, { com: { A1: { t: 'oi' }, B1: { t: 'fica' } }, val: [{ fx: 'A1:B9', t: 'list' }], cf: [{ fx: 'A1:A2', t: 'x' }], mini: { A1: {} }, mesc: ['A1:A2'] }, { estilos: [{}, { b: true }, { cor: '#0563c1', u: true, lkv: true, b: true }] }), f = [F(0, 0, 1, 0)];

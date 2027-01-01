@@ -400,10 +400,10 @@ export const MENUS_FAIXA = {
   fnRec: { nome: 'Inserir Função', ic: 'n:fnRec', direto: 'formula.inserir', principal: true, lado: true, seta: 'Usadas Recentemente', dica: 'Usadas Recentemente|As dez últimas funções que você escolheu.', itens: () => [{ cab: 'Usadas Recentemente' }, ...itensRecentes()], classe: 'fn' },
   opcoesCalculo: { nome: 'Opções de Cálculo', ic: 'n:opcoesCalculo', valor: 'valor.calculo', dica: 'Opções de Cálculo|No automático, a planilha se calcula a cada mudança. No manual, ela espera o Calcular Agora (F9).',
     itens: [{ id: 'formula.opcoesCalculo|auto', v: 'auto', nome: 'Automático' }, { id: 'formula.opcoesCalculo|manual', v: 'manual', nome: 'Manual' }, '-', { id: 'formula.iterativo', nome: 'Cálculo Iterativo…' }] },
-  dividirPl: { nome: 'Dividir', ic: 'n:dividirVista', direto: 'exibir.dividir', seta: 'Como dividir', valor: 'valor.dividir', dica: 'Dividir|Duas vistas da mesma aba, cada uma com a rolagem dela: dá para ver o começo e o fim ao mesmo tempo.',
-    itens: [{ id: 'exibir.dividir|cima', v: 'cima', nome: 'Em cima e embaixo' }, { id: 'exibir.dividir|lado', v: 'lado', nome: 'Lado a lado' }, '-', { id: 'exibir.dividir|nao', v: 'nao', nome: 'Tirar a divisão' }] },
-  foco: { nome: 'Célula em Foco', ic: 'n:focoCelula', direto: 'exibir.foco', seta: 'Cor do foco', valor: 'valor.foco', dica: 'Célula em Foco|Pinta de leve a linha e a coluna da célula escolhida, para não se perder numa planilha larga.',
-    itens: CORES_FOCO.map(([k, n, cor]) => ({ id: 'exibir.foco|' + k, v: k, nome: n, cor })).concat(['-', { id: 'exibir.foco|nao', v: 'nao', nome: 'Desligado' }]) },
+  dividirPl: { nome: 'Dividir', ic: 'n:dividirVista', direto: 'exibir.dividirVista', seta: 'Como dividir', valor: 'valor.dividir', dica: 'Dividir|Duas vistas da mesma aba, cada uma com a rolagem dela: dá para ver o começo e o fim ao mesmo tempo.',
+    itens: [{ id: 'exibir.dividirVista|cima', v: 'cima', nome: 'Em cima e embaixo' }, { id: 'exibir.dividirVista|lado', v: 'lado', nome: 'Lado a lado' }, '-', { id: 'exibir.dividirVista|nao', v: 'nao', nome: 'Tirar a divisão' }] },
+  foco: { nome: 'Célula em Foco', ic: 'n:focoCelula', direto: 'exibir.focoCelula', seta: 'Cor do foco', valor: 'valor.foco', dica: 'Célula em Foco|Pinta de leve a linha e a coluna da célula escolhida, para não se perder numa planilha larga.',
+    itens: CORES_FOCO.map(([k, n, cor]) => ({ id: 'exibir.focoCelula|' + k, v: k, nome: n, cor })).concat(['-', { id: 'exibir.focoCelula|nao', v: 'nao', nome: 'Desligado' }]) },
 };
 
 /* Caixas que mostram o valor da célula ativa (letra, tamanho, formato do número) e abrem a lista para trocar */

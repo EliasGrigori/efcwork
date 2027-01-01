@@ -2563,8 +2563,8 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.porcentagem': return (estiloAtivo.nf || '').includes('%');
       case 'exibir.grade': return !aba.semGrade;
       case 'exibir.titulos': return !aba.semCab;
-      case 'exibir.dividir': return !!dividida; case 'valor.dividir': return dividida ? dividida.modo : 'nao'; /* v0.6.334 */
-      case 'exibir.foco': return !!prefs.foco && prefs.foco !== 'nao'; case 'valor.foco': return prefs.foco || 'nao'; case 'valor.calculo': return c.calcMan ? 'manual' : 'auto'; /* v0.6.333 */
+      case 'exibir.dividirVista': return !!dividida; case 'valor.dividir': return dividida ? dividida.modo : 'nao'; /* v0.6.334 */
+      case 'exibir.focoCelula': return !!prefs.foco && prefs.foco !== 'nao'; case 'valor.foco': return prefs.foco || 'nao'; case 'valor.calculo': return c.calcMan ? 'manual' : 'auto'; /* v0.6.333 */
       case 'exibir.folhaClara': return !!prefs.folhaClara || areaClara();
       case 'exibir.barraFormula': return fxAltura > FX_MIN + 2;
       case 'exibir.mostrarFx': return !prefs.semFx;

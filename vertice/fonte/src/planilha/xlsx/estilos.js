@@ -1,6 +1,6 @@
 /* EFCdocs — estilos do Excel (styles.xml) ⇄ estilos da planilha do EFCdocs.
    EFCdocs: { b, i, u, st, tam, fonte, cor, fundo, al:'e'|'c'|'d', av:'t'|'m', qb, nf, bd:{t,b,l,r: 1|2|3}, bdc } */
-import { EXT_CAIXA } from '../caixaCelula.js'; import { atributos, tags, tag, escapar } from './xml.js';
+import { EXT_CAIXA } from './caixaXlsx.js'; import { atributos, tags, tag, escapar } from './xml.js';
 
 /* ---------- cores ---------- */
 const INDEXADAS = ('000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF ' +

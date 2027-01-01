@@ -19,7 +19,7 @@ import { devolver } from './devolver.js';
 import { gravarSegsNovas } from './segNovasXlsx.js'; import { gravarTempos } from './tempoXlsx.js'; /* v0.6.233 */
 const soParte = (l) => `${l.length === 1 ? `Os botões "${l[0]}" vão` : `${l.length} grupos de botões vão`} para o Excel ligados só à primeira tabela dinâmica: as outras agrupam os campos de outro jeito, e o Excel não aceita.`; /* v0.6.234 */ /* v0.6.44 (S3) */
 import { escapar, XML_CAB } from './xml.js'; import { rtDe, xmlRico } from '../ricoCelula.js';
-import { gravarEstilos } from './estilos.js'; import { PECA_CAIXA } from '../caixaCelula.js';
+import { gravarEstilos } from './estilos.js'; import { PECA_CAIXA } from './caixaXlsx.js';
 import { colunasXml } from './colunasXlsx.js'; import { larguraDoDigito, larguraDoPx } from './larguraDigito.js';
 import { nivelMax } from '../contorno.js';
 import { extrasDaColuna, comOrdenacao } from './tabelasXlsx.js';
