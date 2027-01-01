@@ -89,6 +89,7 @@ export const COMANDOS_084 = [
   C('formula.opcoesCalculo', 'Opções de Cálculo', 'n:opcoesCalculo', { chega: 'v0.6.333', mods: ['planilha'], sin: ['cálculo manual', 'cálculo automático', 'parar de calcular', 'planilha lenta'] }),
   C('formula.calcularPlanilha', 'Calcular Planilha', 'n:calcularPlanilha', { chega: 'v0.6.333', mods: ['planilha'], atalho: 'Shift+F9', sin: ['recalcular a aba', 'calcular só esta aba'] }),
   C('exibir.foco', 'Célula em Foco', 'n:focoCelula', { chega: 'v0.6.333', mods: ['planilha'], sin: ['destacar linha e coluna', 'linha ativa', 'realçar a linha', 'não se perder na planilha'] }),
+  C('exibir.dividir', 'Dividir', 'n:dividirVista', { chega: 'v0.6.334', mods: ['planilha'], sin: ['dividir janela', 'duas vistas', 'ver começo e fim', 'split', 'tela dividida'] }),
   C('editar.copiarImagem', 'Copiar como Imagem', 'n:copiarImagem', { chega: 'v0.6.333', mods: ['planilha'], sin: ['foto da planilha', 'print das células', 'imagem das células', 'mandar no whatsapp'] }),
   C('formatar.novoEstilo', 'Novo Estilo de Célula', 'n:novoEstilo', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['criar estilo', 'meu estilo de célula', 'guardar a formatação'] }),
   C('planilha.larguraPadrao', 'Largura Padrão', 'n:larguraPadrao', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['largura de todas as colunas', 'coluna padrão'] }),

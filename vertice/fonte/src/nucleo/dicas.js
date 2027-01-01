@@ -414,6 +414,7 @@ export const DESCRICAO = {
   'formula.opcoesCalculo': 'Escolhe se a planilha se calcula sozinha ou só quando você pede.',
   'formula.calcularPlanilha': 'Calcula só a aba que está na tela (Shift+F9).',
   'exibir.foco': 'Pinta de leve a linha e a coluna da célula escolhida.',
+  'exibir.dividir': 'Mostra a mesma aba em duas vistas, cada uma com a rolagem dela.',
   'editar.copiarImagem': 'Copia as células escolhidas como uma imagem, para colar no WhatsApp, no Word ou num e-mail.',
   'formatar.novoEstilo': 'Guarda a aparência da célula escolhida com um nome, para usar em outras.',
   'planilha.larguraPadrao': 'Muda a largura de todas as colunas que ainda não foram ajustadas.',

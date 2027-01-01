@@ -21,3 +21,19 @@
 .x4-est { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .x4-est i { width: 30px; height: 24px; border-radius: 4px; display: grid; place-items: center; font-style: normal; font-size: 12px; box-shadow: inset 0 0 0 1px var(--border); }
 .x4-est b { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* v0.6.334: Dividir */
+.pl-div { position: relative; flex: none; display: flex; flex-direction: column; }
+.pl-div.lado { height: 0; z-index: 3; }
+.pl-div-v { position: relative; overflow: hidden; background: var(--surface); }
+.pl-div.lado .pl-div-v { position: absolute; left: 0; top: 0; }
+.pl-div-rol { position: absolute; inset: 0; overscroll-behavior: contain; }
+.pl-div-cv { position: sticky; top: 0; left: 0; display: block; cursor: cell; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.pl-div-figs { position: absolute; right: 0; bottom: 0; overflow: hidden; pointer-events: none; }
+.pl-div-figs img { position: absolute; display: block; max-width: none; }
+.pl-div-b { flex: none; height: 7px; background: var(--surface-2); box-shadow: inset 0 1px 0 var(--text-muted), inset 0 -1px 0 var(--border); cursor: row-resize; display: grid; place-items: center; touch-action: none; }
+.pl-div.lado .pl-div-b { position: absolute; top: 0; width: 7px; cursor: col-resize; box-shadow: inset 1px 0 0 var(--text-muted), inset -1px 0 0 var(--border); }
+.pl-div-b i { width: 34px; height: 3px; border-radius: 3px; background: var(--border-strong, var(--text-muted)); opacity: .7; }
+.pl-div.lado .pl-div-b i { width: 3px; height: 34px; }
+.pl-div-b:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (pointer: coarse) { .pl-div-b { height: 14px; } .pl-div.lado .pl-div-b { width: 14px; } }

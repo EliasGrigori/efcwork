@@ -33,10 +33,12 @@ export function tratarExcel4(id, x) {
     case 'planilha.larguraPadrao': return x.ed(() => x.cx.perguntar({ titulo: 'Largura padrão', campo: 'Largura em pixels, para as colunas que não foram ajustadas', valor: String(largPadrao(x.aba)), confirmar: 'Aplicar', modo: 'numeric', validar: (t) => (/^\d{1,3}$/.test(t.trim()) && +t >= 8 && +t <= 600 ? '' : 'Use um número de 8 a 600.'), aoConfirmar: (t) => { x.mudar({ [`conteudo.abas.${x.abaId}.largP`]: +t }, 'Largura padrão'); } }));
     case 'formula.calcularPlanilha': { const m = x.motor, tinha = m.pend ? m.pend.size : 0; if (tinha) m.calcularPendentes(x.abaId); else { m.recalcularSujos(m.espalhar(new Set(m.todasFormulas ? [...m.todasFormulas()].filter((f) => f.abaId === x.abaId).map((f) => f.fk) : []))); m.rev = (m.rev || 0) + 1; } x.redesenhar(); x.cx.avisar(`Aba "${x.aba.nome}" calculada.`, { ic: 'atualizar' }); return true; }
     case 'exibir.foco': x.setPrefs((p) => ({ ...p, foco: p.foco && p.foco !== 'nao' ? 'nao' : p.focoCor || 'amarelo' })); return true;
+    case 'exibir.dividir': x.dividir(x.dividida ? 'nao' : x.ativa.l === 0 && x.ativa.c > 0 ? 'lado' : 'cima'); return true; /* v0.6.334 */
     case 'editar.copiarImagem': { const f = normalFaixa(x.faixa), u = x.usado, g = u ? { ...f, l2: f.l2 - f.l1 > 2000 ? Math.max(f.l1, u.lMax) : f.l2, c2: f.c2 - f.c1 > 200 ? Math.max(f.c1, u.cMax) : f.c2 } : f; import('./copiarImagem.js').then((m) => m.copiarComoImagem({ c: x.c, abaId: x.abaId, motor: x.motor, f: g, ...x.grade }, x.cx, `${x.aba.nome} ${textoFaixa(g).replace(':', '-')}`)); return true; }
     case 'formatar.novoEstilo': return abrir(JanelaNovoEstilo, { e: estiloVisto(x.c, x.aba.cel[textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c })], x.motor, x.abaId, x.ativa.l, x.ativa.c) });
     default: {
       if (id.startsWith('formula.opcoesCalculo')) { const man = id.endsWith('|manual') || (!id.includes('|') && !x.c.calcMan); return x.ed(() => { if (!!x.c.calcMan === man) return; if (x.mudar({ 'conteudo.calcMan': man || undefined }, man ? 'Cálculo manual' : 'Cálculo automático')) x.cx.avisar(man ? 'Cálculo manual: as contas esperam o Calcular Agora (F9).' : 'Cálculo automático: a planilha se calcula a cada mudança.', { ic: 'n:opcoesCalculo' }); }); }
+      if (id.startsWith('exibir.dividir|')) { x.dividir(id.slice(15)); return true; }
       if (id.startsWith('exibir.foco|')) { const k = id.slice(12); x.setPrefs((p) => ({ ...p, foco: k, ...(k !== 'nao' ? { focoCor: k } : {}) })); return true; }
       return undefined;
     }
