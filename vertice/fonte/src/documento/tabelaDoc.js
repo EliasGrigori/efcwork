@@ -158,6 +158,7 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
     if (h && Number(h.a.val)) linha.style.height = tw(h.a.val) + 'pt'; /* "pelo menos" (o padrão do Word); "exata" corta abaixo */
     const exata = h && h.a.hRule === 'exact';
     const tc = em(l.trPr, 'tblHeader'); if (tc && tc.a.val !== '0' && tc.a.val !== 'false') linha.setAttribute('data-cab', ''); /* v0.6.118: repete no alto de cada folha */
+    { const cs = em(l.trPr, 'cantSplit'); if (exata || (cs && !/^(0|false|off)$/.test(cs.a.val || ''))) linha.setAttribute('data-inteira', ''); } /* v0.6.320: não se divide entre folhas */
     if (l.vao > 0) { const v = doc.createElement('td'); v.className = 'dc-vao-ini'; v.colSpan = l.vao; linha.appendChild(v); } /* v0.6.293: a linha que começa depois das outras */
     l.cel.forEach((o, k) => {
       if (o.junta) return;

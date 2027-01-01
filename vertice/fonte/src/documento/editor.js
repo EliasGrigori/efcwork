@@ -12,6 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
+import { decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
 import { quebrasNoMeio, vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -208,7 +209,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
     const porBloco = new Map(medidas.map((m) => [m.i, m]));
     const decos = [];
     /* posição de cada bloco do ProseMirror (mesma ordem dos blocos do corpo) */
-    const posBloco = [];
+    const posBloco = [], emTabela = new Map();
     pmDoc.forEach((n, pos) => posBloco.push({ n, pos })); formas.forEach((f, i) => { const a = posBloco[i]; if (a) decos.push(Decoration.node(a.pos, a.pos + a.n.nodeSize, { style: cssDoParagrafo(f.p, f.r, 'normal') })); }); /* v0.6.236: o parágrafo embaixo de um Título recolhido guarda a forma */
     folhas.forEach((fl, k) => {
       fl.forEach((pedaco, j) => {
@@ -245,9 +246,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, attrs));
         }
         /* fim da folha: o vão que leva a próxima linha para o alto da folha seguinte */
-        const ultimo = j === fl.length - 1 && k < folhas.length - 1;
+        const ultimo = j === fl.length - 1 && k < folhas.length - 1, alto = m.linhas.slice(pedaco.de, pedaco.ate).reduce((s, l) => s + l.altura, 0);
+        if (m.tipo === 'tabela' && m.linhas.some((l) => l.corte)) { let a = emTabela.get(pedaco.bloco); if (!a) emTabela.set(pedaco.bloco, (a = { y: 0, cortes: [], mt: pl ? pl.mt : pedaco.vao, x: pl ? pl.x : 0, m, alvoPm })); a.y += alto; } /* v0.6.320: onde cada corte cai na tabela */
         if (!ultimo) return;
-        const alto = m.linhas.slice(pedaco.de, pedaco.ate).reduce((s, l) => s + l.altura, 0);
         const vao = F ? (F.vaoFim.get(k) || 0) - topo : pag.altura + VAO - (pedaco.y + alto) - topo; const NVd = (pos) => { const w = NV.temNotas() && !F ? NV.widgetDaFolha(k, NV.idsDaFolha(fl, porBloco), pos, alturaCorpo, pedaco.y + alto) : null; if (w) decos.push(w); }; /* v0.6.148: as notas de rodapé desta folha */
         const prox = (folhas.slice(k + 1).find((x) => x.length) || [])[0]; /* v0.6.138: pula a folha em branco (seção na página par ou ímpar) */
         if (!prox) return;
@@ -258,8 +259,14 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const sp = doc.createElement('span'); sp.className = 'dc-vao'; sp.setAttribute('contenteditable', 'false'); sp.style.cssText = `display:block;height:${vao + topo}pt`;
           decos.push(Decoration.widget(alvoPm.pos + 1 + pm, sp, { side: -1, key: 'q' + k + ':' + (vao + topo).toFixed(1), ignoreSelection: true })); NVd(alvoPm.pos + 1 + pm);
         } else if (prox.bloco === pedaco.bloco && alvoPm.n.type.name === 'tabela') {
-          decos.push(vaoNaTabela(doc, alvoPm.n, alvoPm.pos, prox.de, vao + topo, 't' + k + ':' + prox.de + ':' + (vao + topo).toFixed(1)));
-          if (prox.cab) decos.push(...cabecalhoNaTabela(alvoPm.n, alvoPm.pos, prox.de, m.el, prox.cab, 'c' + k + ':' + prox.de)); /* v0.6.118 */
+          const u = m.linhas[prox.de], rl = linhaReal(m, prox.de), alvoT = emTabela.get(pedaco.bloco), D = vao + topo + (prox.cab ? prox.altCab : 0);
+          if (u && u.corte) { /* v0.6.320 (D-249): a linha continua na folha seguinte */
+            decos.push(...decosDoCorte(doc, alvoPm.n, alvoPm.pos, rl, u.corte, D, 'x' + k + ':' + rl)); if (alvoT) alvoT.cortes.push({ de: alvoT.y, ate: alvoT.y + D, c: u.corte, cab: prox.cab || 0, altCab: prox.altCab || 0 });
+          } else {
+            decos.push(vaoNaTabela(doc, alvoPm.n, alvoPm.pos, rl, vao + topo, 't' + k + ':' + rl + ':' + (vao + topo).toFixed(1)));
+            if (prox.cab) decos.push(...cabecalhoNaTabela(alvoPm.n, alvoPm.pos, rl, m.el, prox.cab, 'c' + k + ':' + rl)); /* v0.6.118 */
+          }
+          if (alvoT) alvoT.y += D;
         } else if (prox.bloco === pedaco.bloco) {
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, {}, { quebras: [{ linha: prox.de, altura: vao + topo, ...lugarNoBloco(m, prox.de, larguraDe ? larguraDe(pedaco.bloco) : largura) }] }));
         } else {
@@ -268,6 +275,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         }
       });
     });
+    for (const a of emTabela.values()) if (a.cortes.length) { /* v0.6.320: entre as folhas a tabela some (máscara), e cada pedaço fecha com a borda dele */
+      const f = a.cortes.map((c) => [c.de, c.ate]), id = f.map((x) => x.map((v) => v.toFixed(1)).join('-')).join('|') + '|' + a.mt.toFixed(1); decos.push(Decoration.node(a.alvoPm.pos, a.alvoPm.pos + a.alvoPm.n.nodeSize, { class: 'dc-tab-cortada', style: mascara(f).slice(1) }), Decoration.widget(a.alvoPm.pos, () => tracosDosCortes(doc, a.m.el, a.cortes, a), { side: -0.5, key: 'tc' + id, ignoreSelection: true }));
+    }
     /* v0.6.133: o alto da imagem presa à folha vai para a vista dela (ilhaInline) */
     if (yRelAtual.size) posBloco.forEach(({ n, pos }, i) => { if (n.type.name !== 'paragrafo') return; n.forEach((f, off) => { const y = f.attrs && f.attrs.bruto ? yRelAtual.get(i + '|' + f.attrs.bruto) : undefined; if (y != null) decos.push(Decoration.node(pos + 1 + off, pos + 1 + off + f.nodeSize, {}, { yRel: y })); }); });
     corpo.blocos.forEach((b, i) => { /* v0.6.319 (D-248): a quebra com texto depois dela abre linha nova, como na medida */
@@ -779,8 +789,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const inteiro = ped.de === 0 && ped.ate >= m.linhas.length && m.el.querySelector('.dc-ancora > *'); /* v0.6.121 (S1): a caixa flutuante passa da linha do parágrafo: não recorta */
           const xi = ped.xp != null ? ped.xp : ped.x || 0; /* v0.6.139: na folha, da margem da seção */
           const pedaco = caixa(`position:absolute;left:${xi}pt;top:${ped.y}pt;width:${ped.w || largura}pt;height:${alto + 0.5}pt;overflow:${inteiro ? 'visible' : 'hidden'}`); /* v0.6.138: na coluna */
-          const el = m.el.cloneNode(true);
+          const el = m.el.cloneNode(true); if (m.tipo === 'tabela') recortarTabela(el, m, ped); /* v0.6.320: só o pedaço da linha que fica nesta folha */
           if (!inteiro && m.el.querySelector('.dc-ancora > *')) pedaco.setAttribute('data-cortado', ped.de === 0 ? 'ini' : ped.ate >= m.linhas.length ? 'fim' : 'meio'); el.style.position = 'relative'; el.style.top = -(m.linhas[ped.de] ? m.linhas[ped.de].topo : 0) + 'pt'; el.style.margin = '0';
+          if (m.tipo === 'tabela') for (const t of tracosNoPapel(m, ped)) corpo.appendChild(caixa(`position:absolute;left:${xi + (parseFloat(m.el.style.marginLeft) || 0) + t.x}pt;top:${ped.y + t.y}pt;width:${t.w}pt;height:0;border-top:${t.b};margin-top:-0.4pt`));
           pedaco.setAttribute('data-bloco', ped.bloco); pedaco.appendChild(el); /* v0.6.290: qual bloco é (propor mudança pela folha) */
           corpo.appendChild(pedaco);
           if (ped.cab) { /* v0.6.118: as linhas de cabeçalho de novo, em cima do pedaço */

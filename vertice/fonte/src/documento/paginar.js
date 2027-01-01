@@ -62,6 +62,7 @@ export function comLider(doc, el, s, texto, pPr, lider = null) { /* v0.6.153: ta
   s.remove(); el.append(a, l, n);
 }
 
+import { comPedacos, cortarLinha, linhaReal } from './tabelaParte.js'; /* v0.6.320 */
 import { camposDePagina, formatoDoCampo } from './camposPagina.js'; /* v0.6.173 */
 let GRADE = 0;
 let FOLHA = null;
@@ -279,6 +280,22 @@ function posDaLinhaMedida(doc, el, topo) {
   return visita(el) ?? pos;
 }
 
+/** v0.6.320 (D-249): divide a linha da tabela entre duas folhas; a tabela medida volta à página só na hora de cortar */
+function cortadora(doc, t, largura) {
+  const feitos = new Map();
+  return (r, ini, sala) => {
+    const ch = r + '|' + (ini || '') + '|' + sala.toFixed(1); if (feitos.has(ch)) return feitos.get(ch); let c = null;
+    if (t.isConnected) c = cortarLinha(doc, t, r, ini, sala, { linhasDe, posDaLinha });
+    else { const cx = doc.createElement('div'); cx.style.cssText = `position:absolute;left:-10000px;top:0;width:${largura}pt;contain:layout style`; cx.appendChild(t); doc.body.appendChild(cx); try { c = cortarLinha(doc, t, r, ini, sala, { linhasDe, posDaLinha }); } finally { t.remove(); cx.remove(); } }
+    if (feitos.size > 60) feitos.clear(); feitos.set(ch, c); return c;
+  };
+}
+/** v0.6.320: a linha q da tabela não coube: se dá para dividir, troca a medida pelos dois pedaços */
+export function dividirLinha(medidas, k, q, sala, temCab) {
+  const m = medidas[k]; if (m.tipo !== 'tabela' || !m.cortar || sala < 8 || q < temCab) return null; const c = m.cortar(linhaReal(m, q), m.linhas[q].ini || null, sala); if (!c) return null;
+  return (medidas[k] = comPedacos(m, q, c));
+}
+
 /** mede todos os blocos com a largura do corpo da página.
     opcoes: { cache: Map, textos: true (o teste quer o texto de cada linha), imagem: (bruto) => endereço da imagem } */
 export function medir(doc, corpo, E, pag, opcoes = {}) { const g = passosMedir(doc, corpo, E, pag, opcoes); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
@@ -332,7 +349,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
       const base = t.getBoundingClientRect().top;
       const linhas = [...t.rows].map((tr) => { const q = tr.getBoundingClientRect(); return { topo: (q.top - base) / PX, altura: q.height / PX, texto: tr.textContent }; });
       const cab = [...t.rows].findIndex((tr) => !tr.hasAttribute('data-cab')); /* v0.6.118: as linhas de cabeçalho que repetem (do alto, seguidas) */
-      const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, cab: cab < 0 ? 0 : cab };
+      const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, cab: cab < 0 ? 0 : cab, cortar: cortadora(doc, t, w) };
       if (chave) cache.set(chave, m);
       return m;
     }
@@ -429,7 +446,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
   };
   const total = (m) => m.linhas.slice(0, fimDoTrecho(m.linhas, 0)).reduce((s, l) => s + l.altura, 0);
   for (let k = 0; k < medidas.length; k++) {
-    const m = medidas[k], f = m.f || {};
+    let m = medidas[k]; const f = m.f || {};
     quebrou = false;
     if (ant && ant.quebraDepois) { if (y > 0 || folha().length) nova(); quebrou = true; }
     if (f.quebraAntes && y > 0) { nova(); quebrou = true; }
@@ -446,13 +463,13 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
     if ((f.manterLinhas || m.tipo === 'tabela' && false) && y > 0 && y + g + total(m) > alturaCorpo) { nova(); g = vao(m, ant); }
     let i = 0, movido = false;
     y += g;
-    const L = m.linhas.length;
+    let L = m.linhas.length;
     /* v0.6.118: tabela com "Repetir Linhas de Cabeçalho": no alto de cada folha seguinte, as linhas de cabeçalho de novo */
     const nCab = m.tipo === 'tabela' && m.cab && m.cab < L ? m.cab : 0, altCab = nCab ? m.linhas.slice(0, nCab).reduce((s2, l) => s2 + l.altura, 0) : 0;
     while (i < L) {
       let cabAqui = 0;
       if (nCab && i >= nCab && y === 0 && altCab < alturaCorpo / 2) { cabAqui = altCab; y = altCab; }
-      let h = y, j = i, ex = 0; const F = fimDoTrecho(m.linhas, i);
+      let h = y, j = i, ex = 0, F = fimDoTrecho(m.linhas, i);
       while (j < F && h + m.linhas[j].altura + reservaCom(ex + notasEm(m, j, j + 1)) <= alturaCorpo + 0.01) { h += m.linhas[j].altura; ex += notasEm(m, j, j + 1); j++; }
       let n = j - i;
       const resto = F - i;
@@ -460,6 +477,7 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
         if (n === 1 && i === 0 && resto > 1) n = 0; /* órfã: 1 linha sozinha no pé da folha */
         else if (resto - n === 1 && n > 1) n -= 1; /* viúva: 1 linha sozinha no alto da folha seguinte */
       }
+      if (i + n < L && m.tipo === 'tabela') { const m2 = dividirLinha(medidas, k, i + n, alturaCorpo - h - reservaCom(ex), nCab); if (m2) { m = m2; L = F = m.linhas.length; n += 1; } }
       if (n === 0 && y === cabAqui) n = Math.max(1, j - i); /* não cabe nem numa folha vazia: vai assim mesmo */
       if (n > 0) {
         /* o 1º pedaço que foi parar no alto de uma folha nova não leva o espaço antes (como o LibreOffice; o Word pode deixar parte:

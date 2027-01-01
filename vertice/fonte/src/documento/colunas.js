@@ -7,7 +7,7 @@
    - a quebra de coluna leva o que vem depois para o alto da coluna seguinte (da última coluna, para a folha seguinte);
    - na tela (editor), cada bloco é posto na coluna dele por um deslocamento: o texto continua um só, em sequência.
    Documento de uma seção e uma coluna continua no paginar() de sempre (o editor só usa este quando precisa). */
-import { fimDoTrecho } from './paginar.js';
+import { dividirLinha, fimDoTrecho } from './paginar.js';
 
 /** cada pedaço: { bloco, de, ate, y, vao, col, x, w, sec, reg }. info: { secaoDe: [], secoes: [{ tipo, cols: { num, x, w, linha } }] } */
 export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
@@ -55,7 +55,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     if ((tipo === 'evenPage' && n % 2 === 1) || (tipo === 'oddPage' && n % 2 === 0)) novaPagina(); /* a folha que fica em branco */
   };
   for (let k = 0; k < medidas.length; k++) {
-    const m = medidas[k], f = m.f || {};
+    let m = medidas[k]; const f = m.f || {};
     quebrou = false;
     const s = secaoDe[m.i] ?? 0;
     if (s !== sAt) iniciarSecao(s);
@@ -75,12 +75,12 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     if ((f.manterLinhas || tabelaInteira) && !noTopo() && y + g + total(m) > altura()) { nova(); g = vao(m, ant); }
     let i = 0, movido = false;
     y += g;
-    const L = m.linhas.length;
+    let L = m.linhas.length;
     const nCab = m.tipo === 'tabela' && m.cab && m.cab < L ? m.cab : 0, altCab = nCab ? m.linhas.slice(0, nCab).reduce((s2, l) => s2 + l.altura, 0) : 0;
     while (i < L) {
       let cabAqui = 0;
       if (nCab && i >= nCab && y === 0 && altCab < altura() / 2) { cabAqui = altCab; y = altCab; }
-      let h = y, j = i, ex = 0; const F = fimDoTrecho(m.linhas, i, cols().num > 1);
+      let h = y, j = i, ex = 0, F = fimDoTrecho(m.linhas, i, cols().num > 1);
       while (j < F && h + m.linhas[j].altura + reservaCom(ex + notasEm(m, j, j + 1)) - reservaCom(0) <= altura() + 0.01) { h += m.linhas[j].altura; ex += notasEm(m, j, j + 1); j++; }
       let n = j - i;
       const resto = F - i;
@@ -88,6 +88,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
         if (n === 1 && i === 0 && resto > 1) n = 0;
         else if (resto - n === 1 && n > 1) n -= 1;
       }
+      if (i + n < L && m.tipo === 'tabela' && cols().num === 1) { const m2 = dividirLinha(medidas, k, i + n, altura() - h - (reservaCom(ex) - reservaCom(0)), nCab); if (m2) { m = m2; L = F = m.linhas.length; n += 1; } } /* v0.6.320 */
       if (n === 0 && y <= topoReg + cabAqui + 0.001) n = Math.max(1, j - i);
       if (n > 0) {
         const cc = cols();
