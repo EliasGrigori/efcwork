@@ -7,7 +7,7 @@
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
 import { zipDoExcel } from './zipDoExcel.js';
-import { lerExternos, lerIter } from './externosXlsx.js'; import { caixasDaPeca } from './caixaXlsx.js';
+import { lerExternos, lerIter } from './externosXlsx.js'; import { caixasDaPeca } from './caixaXlsx.js'; import { solverDosNomes } from './solverXlsx.js';
 import { lerMinis } from '../minigraficos.js'; import { lerFotos, lerFundo } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
 import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
@@ -240,7 +240,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   /* nomes definidos */
   const nomesDef = {};
   let areasImpressao = 0;
-  const defsFil = {}; const defsImp = {}; // v0.6.0: área e títulos de impressão por aba (índice da aba no livro)
+  const defsSolver = {}; const defsFil = {}; const defsImp = {}; // v0.6.0: área e títulos de impressão por aba (índice da aba no livro)
   const defs = tags(tag(wb, 'definedNames')?.dentro || '', 'definedName');
   /* v0.6.14 (D-49): quantas vezes cada nome aparece (o mesmo nome em várias abas e no livro todo) */
   const vezes = new Map();
@@ -259,6 +259,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     }
     if (/^_xlchart\./i.test(n)) { (zip.nomesCx || (zip.nomesCx = new Map())).set(n.toLowerCase(), d.dentro.trim()); continue; } /* v0.6.247 (D-117) */
     if (/^_xl/i.test(n)) continue;
+    if (/^solver_/i.test(n) && d.a.localSheetId != null) { const k = +d.a.localSheetId; (defsSolver[k] || (defsSolver[k] = {}))[n.slice(7).toLowerCase()] = desescapar(d.dentro).trim(); continue; } /* v0.6.335: o pedido do Solver guardado na aba */
     let ref = desescapar(d.dentro).trim();
     if (/\[\d+\]/.test(ref = ref.replace(/\[0\]!/g, '')) && !(ext && /\[\d+\][^!'\]]*'?!/.test(ref))) { juntarFora('Nomes que apontam para outro arquivo', 1); continue; }
     ref = conv(ref, null, 0);
@@ -593,6 +594,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     const ultCol = Math.max(cMax + 50, 25);
     lerColunas(aba, colsDef, ultCol, sDe, digito);
     /* v0.6.0: configurar página (margens, papel, escala, títulos e área de impressão, cabeçalho e rodapé, quebras) */
+    if (defsSolver[F.idx]) { const q = solverDosNomes(defsSolver[F.idx]); if (q) aba.solver = q; } /* v0.6.335 */
     { const imp = lerImpressaoAba(cab, resto, defsImp[F.idx] || {}, doApp && !F.grafico); if (imp) { imgLidas += await lerFigurasDoCR(zip, F.rels, resto, imp, async (z, parte) => lerRels(await z.texto(relsDe(parte)), parte)); aba.imp = imp; } }
     { const pf = /<picture\b[^>]*r:id="([^"]+)"/.exec(resto), rf = pf && F.rels && F.rels.get(pf[1]); if (rf && rf.alvo) { const f = await lerFundo(zip, rf.alvo, figuraParaTexto); if (f) { aba.fig = f; fundosLidos.add(rf.alvo); } } } /* v0.6.292: plano de fundo da aba */
     /* v0.6.7: aba que era um Painel do EFCdocs (o JSON vai no extLst): volta como Painel depois de ler todas as abas */

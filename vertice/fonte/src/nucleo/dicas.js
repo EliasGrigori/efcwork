@@ -410,6 +410,7 @@ export const DESCRICAO = {
   'mini.ganho': 'Mostra na célula o que foi positivo (em cima) e o que foi negativo (embaixo).',
   'mini.editar': 'Muda os dados, as cores e os pontos marcados do minigráfico da célula.',
   'mini.limpar': 'Tira os minigráficos das células escolhidas; os números ficam.',
+  'dados.solver': 'Acha os valores que dão o maior lucro, o menor custo ou um número certo, respeitando os limites que você puser.',
   'inserir.caixaSelecao': 'Põe uma caixinha de marcar nas células escolhidas. O clique ou a barra de espaço marca e desmarca; a célula vale VERDADEIRO ou FALSO.',
   'formula.opcoesCalculo': 'Escolhe se a planilha se calcula sozinha ou só quando você pede.',
   'formula.calcularPlanilha': 'Calcula só a aba que está na tela (Shift+F9).',

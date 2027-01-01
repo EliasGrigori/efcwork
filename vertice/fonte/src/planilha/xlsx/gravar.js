@@ -19,7 +19,7 @@ import { devolver } from './devolver.js';
 import { gravarSegsNovas } from './segNovasXlsx.js'; import { gravarTempos } from './tempoXlsx.js'; /* v0.6.233 */
 const soParte = (l) => `${l.length === 1 ? `Os botões "${l[0]}" vão` : `${l.length} grupos de botões vão`} para o Excel ligados só à primeira tabela dinâmica: as outras agrupam os campos de outro jeito, e o Excel não aceita.`; /* v0.6.234 */ /* v0.6.44 (S3) */
 import { escapar, XML_CAB } from './xml.js'; import { rtDe, xmlRico } from '../ricoCelula.js';
-import { gravarEstilos } from './estilos.js'; import { PECA_CAIXA } from './caixaXlsx.js';
+import { gravarEstilos } from './estilos.js'; import { PECA_CAIXA } from './caixaXlsx.js'; import { nomesDoSolver } from './solverXlsx.js';
 import { colunasXml } from './colunasXlsx.js'; import { larguraDoDigito, larguraDoPx } from './larguraDigito.js';
 import { nivelMax } from '../contorno.js';
 import { extrasDaColuna, comOrdenacao } from './tabelasXlsx.js';
@@ -346,7 +346,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
 
     let cab = '';
     const ip = gravarImpressaoAba(aba.imp, aba.nome);
-    for (const nm of ip.nomes) nomesImp.push({ ...nm, ia });
+    for (const nm of ip.nomes) nomesImp.push({ ...nm, ia }); if (aba.solver) for (const nm of nomesDoSolver(aba)) nomesImp.push({ ...nm, ia, oculto: true }); /* v0.6.335 */
     const outlinePr = aba.grpAcima || aba.grpEsq ? `<outlinePr${aba.grpAcima ? ' summaryBelow="0"' : ''}${aba.grpEsq ? ' summaryRight="0"' : ''}/>` : ''; /* v0.6.37 */
     const filA = aba.filA && aba.ocF && /^[A-Z]+\d+:[A-Z]+\d+$/.test(aba.filA) && !aba.fil; if (filA) nomesImp.push({ nome: '_xlnm._FilterDatabase', ref: `'${String(aba.nome).replace(/'/g, "''")}'!${aba.filA.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2')}`, ia, oculto: true }); /* v0.6.331: o Filtro Avançado, do jeito que o Excel guarda */
     if (aba.cor || ip.sheetPr || outlinePr || filA) cab += `<sheetPr${filA ? ' filterMode="1"' : ''}>${aba.cor ? `<tabColor rgb="${hexArgb(aba.cor)}"/>` : ''}${outlinePr}${ip.sheetPr}</sheetPr>`;

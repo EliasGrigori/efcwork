@@ -7,6 +7,7 @@ import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inseri
 
 const preguica = (nome) => { const L = lazy(() => import('./excel4Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
 const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise'), JanelaNovoEstilo = preguica('JanelaNovoEstilo');
+const JanelaSolver = (() => { const L = lazy(() => import('./solverUi.jsx').then((m) => ({ default: m.JanelaSolver }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); })();
 
 /** A lista que o Filtro Avançado sugere: a seleção, a que já está filtrada ou a região em volta; os critérios: o bloco de cima ou do lado com um título igual. */
 function sugerir(x) {
@@ -24,6 +25,7 @@ export function tratarExcel4(id, x) {
   switch (id) {
     case 'dados.avancado': return abrir(JanelaFiltroAvancado, sugerir(x));
     case 'dados.analise': { const f = normalFaixa(x.area()); return abrir(JanelaAnalise, { area: f.l1 === f.l2 && f.c1 === f.c2 ? '' : textoFaixa(f), f }); }
+    case 'dados.solver': return abrir(JanelaSolver, { m0: x.aba.solver || null, obj: textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c }) }); /* v0.6.335 */
     /* v0.6.333 */
     case 'inserir.caixaSelecao': return x.ed(() => { const r = inserirCaixas(x.c, x.abaId, fs()); if (r.erro) { x.cx.avisar(r.erro, { ic: 'aviso' }); return; } if (r.lote.vazio) { x.cx.avisar('Estas células já têm a caixa de seleção.', { ic: 'n:caixaCelula' }); return; } if (x.mudar(r.lote.mudancas(), 'Caixa de Seleção')) x.cx.avisar(r.texto ? `Caixa de seleção posta. Em ${r.texto === 1 ? 'uma célula' : r.texto + ' células'} já havia texto ou número: a caixinha aparece quando a célula ficar VERDADEIRO ou FALSO.` : 'Clique na caixinha ou aperte espaço para marcar. Delete desmarca; de novo, tira a caixinha.', { ic: 'n:caixaCelula' }); });
     case 'planilha.limparTudo': case 'planilha.limparComentarios': case 'planilha.limparLinks': case 'planilha.tirarLinks': return x.ed(() => {

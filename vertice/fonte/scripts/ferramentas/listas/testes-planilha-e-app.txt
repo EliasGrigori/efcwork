@@ -201,3 +201,5 @@ testar-excel4b
 testar-excel4b-cel
 testar-dividir
 testar-dividir-cel
+testar-solver
+testar-solver-cel
