@@ -1,0 +1,27 @@
+diff --git a/vertice/fonte/scripts/testar-fidelidade-doc.mjs b/vertice/fonte/scripts/testar-fidelidade-doc.mjs
+index 89060dd..b286f01 100644
+--- a/vertice/fonte/scripts/testar-fidelidade-doc.mjs
++++ b/vertice/fonte/scripts/testar-fidelidade-doc.mjs
+@@ -48,7 +48,7 @@ const sobreposicao = (p) => p.$$eval('.dc-texto td', (tds) => {
+     const w = document.createTreeWalker(td, 4); let n;
+     while ((n = w.nextNode())) { if (!n.data.trim() || /sub|super/.test(getComputedStyle(n.parentElement).verticalAlign)) continue; /* índice (Cl₂) desce de propósito */ const r = document.createRange(); r.selectNodeContents(n); for (const c of r.getClientRects()) if (c.height > 0) caixas.push(c); }
+     const linhas = [];
+-    for (const c of caixas.sort((a, b) => a.top - b.top)) { const l = linhas.find((x) => Math.abs(x.meio - (c.top + c.bottom) / 2) < 3); if (l) { l.top = Math.min(l.top, c.top); l.bottom = Math.max(l.bottom, c.bottom); } else linhas.push({ meio: (c.top + c.bottom) / 2, top: c.top, bottom: c.bottom }); }
++    for (const c of caixas.sort((a, b) => a.top - b.top)) { const l = linhas.find((x) => Math.abs(x.meio - (c.top + c.bottom) / 2) < 4); if (l) { l.top = Math.min(l.top, c.top); l.bottom = Math.max(l.bottom, c.bottom); } else linhas.push({ meio: (c.top + c.bottom) / 2, top: c.top, bottom: c.bottom }); }
+     linhas.sort((a, b) => a.top - b.top);
+     for (let i = 1; i < linhas.length; i++) pior = Math.max(pior, linhas[i - 1].bottom - linhas[i].top);
+   }
+diff --git a/vertice/fonte/scripts/testar-filtro.mjs b/vertice/fonte/scripts/testar-filtro.mjs
+index 08c3f26..960869f 100644
+--- a/vertice/fonte/scripts/testar-filtro.mjs
++++ b/vertice/fonte/scripts/testar-filtro.mjs
+@@ -120,7 +120,8 @@ await caso('data: a coluna é reconhecida; "Hoje" deixa 2 e "Ano passado" deixa
+   await p.selectOption('[data-filtro-op]', 'hoje'); await p.click('[data-filtro-cond-ok]'); await p.waitForTimeout(250);
+   certo(await aparecem() === 2, 'hoje: ' + await aparecem());
+   await abreMenu(2); await condicoes(); await p.selectOption('[data-filtro-op]', 'anoPassado'); await p.click('[data-filtro-cond-ok]'); await p.waitForTimeout(250);
+-  certo(await aparecem() === 2, 'ano passado: ' + await aparecem());
++  const quer = ontem.getFullYear() < hoje.getFullYear() ? 3 : 2; /* no dia 1º de janeiro, ontem também é do ano passado */
++  certo(await aparecem() === quer, 'ano passado: ' + await aparecem());
+   await limpar(2);
+ });
+ 

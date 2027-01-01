@@ -917,3 +917,4 @@ body[data-theme=dark] .dc-painel-estilos .dc-est-nome span { filter: brightness(
    só dele: a figura descia e o texto não contornava, e a equação ficava com uma linha vazia em cima e outra embaixo */
 .dc-texto img.ProseMirror-separator { border: none !important; margin: 0 !important; width: 0 !important; height: 0 !important; }
 .dc-texto img.ProseMirror-separator:has(+ .dc-ancora), .dc-texto img.ProseMirror-separator:has(+ .dc-eq-bloco), .dc-texto img.ProseMirror-separator:has(+ .dc-img-sel) { position: absolute; }
+.dc-texto img.ProseMirror-separator:has(+ .dc-img-sel) { margin: 3px 0 0 3px !important; } /* dentro da figura, não no canto de fora dela */

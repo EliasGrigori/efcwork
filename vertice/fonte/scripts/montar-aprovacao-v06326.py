@@ -32,10 +32,11 @@ pagina('v0.6.325', 'Espaço dos parágrafos e sumário (0.9.21)', NUMS(3) + COMU
            ('V325-03', 'Linha com tabulação ficava mais alta', D, AR + '<p>Também a linha com m² ou H₂O.</p>', 'De acordo?', []),
        ], 'aprovacao-vertice-v0.6.325.html')
 
-pagina('v0.6.326', 'Listas, rodapé e letras como no Word (0.9.22)', NUMS(4) + COMUM + TESTES,
+pagina('v0.6.326', 'Listas, rodapé e letras como no Word (0.9.22)', NUMS(5) + COMUM + TESTES,
        [
            ('V326-01', 'Numeração das listas', D, AR + '<p>Duas listas ligadas recomeçavam do 1 em vez de continuar. Lista com número por extenso saía sem número.</p>', 'De acordo?', AD('listas')),
            ('V326-02', 'Rodapé com três partes, no papel', D, AR + '<p>O texto do meio e o da direita saíam juntos à esquerda na impressão. E "Página 1 de 3" aparecia só "3".</p>', 'De acordo?', AD('rodape')),
            ('V326-03', 'A linha quebra na mesma palavra do Word', D, AR + '<p>A largura das letras era um pouco menor que a do Word.</p>', 'De acordo?', []),
+           ('V326-T1', 'Ajustar dois testes antigos', C, '<p>Um compara "ano passado" com a data de ontem e falha todo dia 1º de janeiro. O outro estranha um número pequeno escrito na mesma linha (H₂O). Nos dois o aplicativo está certo. Não mudei o teste: a proposta está pronta, e só entra se você aprovar.</p>', 'Posso ajustar os dois?', []),
            ('V326-04', 'Os 7 dias para a v1.0.0', C, '<p>' + N['robos'] + '</p><p>A contagem recomeça nesta versão, com você usando no trabalho de verdade.</p>', 'Começamos a contar?', []),
        ], 'aprovacao-vertice-v0.6.326.html')
