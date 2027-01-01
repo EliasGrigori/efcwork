@@ -18,7 +18,7 @@ function lerLinha(doc, t, r, { linhasDe }) {
       if (so && c.classList.contains('dc-p')) { const ls = linhasDe(doc, c); ls.forEach((l, s) => linhas.push({ y0: y + l.topo, y1: y + l.topo + l.altura, j, sub: s, n: ls.length, el: c, topo: l.topo })); if (ls.length) return; }
       const u = linhas[linhas.length - 1]; if (!so && u && u.j === j) u.y1 = y + h; else linhas.push({ y0: y, y1: y + h, j, sub: 0 }); void q;
     });
-    cels.push({ td, k: Number(td.getAttribute('data-cel').split(':')[1]), linhas, f0, f1, pb, x: (base.left - t.getBoundingClientRect().left) / PX, w: base.width / PX, bt: td.style.borderTop, bb: td.style.borderBottom });
+    cels.push({ td, mb: fs.length ? num(getComputedStyle(fs[fs.length - 1]).marginBottom) / PX : 0, k: Number(td.getAttribute('data-cel').split(':')[1]), linhas, f0, f1, pb, x: (base.left - t.getBoundingClientRect().left) / PX, w: base.width / PX, bt: td.style.borderTop, bb: td.style.borderBottom });
   }
   return { cels };
 }
@@ -39,14 +39,14 @@ export function cortarLinha(doc, t, r, ini, sala, F) {
 }
 /** a conta do corte, só com números (sem tela): cels = [{ linhas: [{ y0, y1, j, sub, n }], f0, f1, pb }] */
 export function escolher(cels, ini, sala) {
-  const s = ini || cels.map(() => 0), alto = (x, a, e) => (e > a ? (a ? x.f1 : x.f0) + x.linhas[e - 1].y1 - x.linhas[a].y0 + x.pb : x.f1 + x.pb);
+  const s = ini || cels.map(() => 0), alto = (x, a, e) => (e > a ? (a ? x.f1 : x.f0) + x.linhas[e - 1].y1 - x.linhas[a].y0 + x.pb + (e === x.linhas.length ? x.mb || 0 : 0) : x.f1 + x.pb);
   const fim = cels.map((x, q) => {
     const L = x.linhas; let e = s[q]; while (e < L.length && alto(x, s[q], e + 1) <= sala + 0.01) e++;
     if (e < L.length && e > s[q] && L[e].sub && L[e].n > 1) { if (L[e].n - L[e].sub === 1 && L[e].sub > 1 && e - 1 > s[q]) e--; if (L[e].sub === 1 && e - 1 > s[q]) e--; } /* viúva e órfã, como fora da tabela */
     return e;
   });
   if (cels.some((x, q) => s[q] < x.linhas.length && fim[q] === s[q]) || cels.every((x, q) => fim[q] >= x.linhas.length)) return null;
-  return { fim, h1: Math.max(...cels.map((x, q) => alto(x, s[q], fim[q]))), h2: Math.max(...cels.map((x, q) => (fim[q] < x.linhas.length ? x.f1 + x.linhas[x.linhas.length - 1].y1 - x.linhas[fim[q]].y0 + x.pb : x.f1 + x.pb))) };
+  return { fim, h1: Math.max(...cels.map((x, q) => alto(x, s[q], fim[q]))), h2: Math.max(...cels.map((x, q) => (fim[q] < x.linhas.length ? x.f1 + x.linhas[x.linhas.length - 1].y1 - x.linhas[fim[q]].y0 + x.pb + (x.mb || 0) : x.f1 + x.pb))) };
 }
 
 /** põe na tabela medida (m) os dois pedaços da linha q no lugar da linha inteira */

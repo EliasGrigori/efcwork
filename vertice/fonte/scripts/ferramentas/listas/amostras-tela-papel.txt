@@ -22,3 +22,9 @@ doc-rico-teste.docx
 notas-e-comentario-teste.docx
 pop-teste-documento.docx
 pop-teste-longo.docx
+papel/amostra-capitular-moldura.docx
+papel/amostra-atras-do-texto.docx
+papel/amostra-mesclada-exata.docx
+papel/amostra-folha-de-rosto.docx
+papel/amostra-smartart-foto.docx
+papel/amostra-espacos.docx

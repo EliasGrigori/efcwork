@@ -30,13 +30,15 @@ export const POSICAO_K = 0.65;
 export { REALCES } from './listasDoc.js';
 import { REALCES } from './listasDoc.js';
 
+let ESPACO_AUTO = 14; /* pt (5 pt com doNotUseHTMLParagraphAutoSpacing) */
 /** junta as propriedades de um nó pPr ou rPr por cima de um objeto */
 function aplicarP(o, pPr) {
   if (!pPr) return o;
   const sp = filho(pPr, 'spacing');
   if (sp) {
-    if (sp.a.before != null) o.antes = tw(sp.a.before);
-    if (sp.a.after != null) o.depois = tw(sp.a.after);
+    if (sp.a.before != null) { o.antes = tw(sp.a.before); if (o.antesAuto) o.antesNum = o.antes; }
+    if (sp.a.after != null) { o.depois = tw(sp.a.after); if (o.depoisAuto) o.depoisNum = o.depois; }
+    for (const [k, q] of [['antes', sp.a.beforeAutospacing], ['depois', sp.a.afterAutospacing]]) { const A = k + 'Auto', N = k + 'Num'; if (q != null) { const on = /^(1|true|on)$/.test(q); if (on && !o[A]) o[N] = o[k] || 0; if (!on && o[A]) { o[k] = o[N] || 0; delete o[N]; } if (on) o[A] = true; else delete o[A]; } if (o[A]) o[k] = ESPACO_AUTO; } /* v0.6.325 (D-286): o espaço Automático do Word vale 14 pt, não o número guardado ao lado dele */
     if (sp.a.line != null) o.linha = sp.a.lineRule === 'exact' ? { tipo: 'exata', pt: tw(sp.a.line) } : sp.a.lineRule === 'atLeast' ? { tipo: 'minima', pt: tw(sp.a.line) } : { tipo: 'auto', mult: Number(sp.a.line) / 240 };
   }
   const ind = filho(pPr, 'ind');
@@ -192,6 +194,7 @@ const marca = (t) => { const c = t ? t.codePointAt(0) : 0; if (!c || (c >= 0xf00
 let hifenAuto = false; /* v0.6.157: Layout › Hifenização (do settings.xml; vale para a tela e para a medida) */
 export const hifenLigado = () => hifenAuto;
 export function lerEstilos({ estilos = '', numeracao = '', tema = '', ajustes = null } = {}) {
+  const somaEspaco = /doNotUseHTMLParagraphAutoSpacing(?![^>]*w:val="(?:0|false|off)")/.test(ajustes || ''); ESPACO_AUTO = somaEspaco ? 5 : 14;
   if (ajustes != null) hifenAuto = /<w:autoHyphenation\/>|<w:autoHyphenation w:val="(1|true|on)"/.test(ajustes);
   const fontesTema = { maior: (/<a:majorFont>[\s\S]*?<a:latin typeface="([^"]*)"/.exec(tema) || [])[1] || 'Calibri', menor: (/<a:minorFont>[\s\S]*?<a:latin typeface="([^"]*)"/.exec(tema) || [])[1] || 'Calibri' };
   fontesTema.cores = Object.fromEntries(['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'].map((k) => [k, (new RegExp(`<a:${k}>\\s*<a:(?:srgbClr val|sysClr[^>]*lastClr)="([0-9A-Fa-f]{6})"`).exec(tema || '') || [])[1]]).filter((x) => x[1])); /* v0.6.156 */
@@ -258,11 +261,12 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '', ajustes = 
     condicional: (id) => condicionais(id),
     /* v0.6.109: para o estilo de tabela valer por baixo do estilo do parágrafo (ordem do Word: padrões, estilo da tabela, estilo do parágrafo) */
     base: () => base,
-    doEstilo: (id) => doEstilo(id),
+    doEstilo: (id) => doEstilo(id), somaEspaco,
     idPadrao: () => (padrao ? padrao.a.styleId : null),
     temEstilo: (id) => porId.has(id),
     /** formato de um parágrafo a partir do XML do pPr (texto) */
     paragrafo(pPrXml, { semNumero = false } = {}) {
+      ESPACO_AUTO = somaEspaco ? 5 : 14;
       const pPr = pPrXml ? arvore(pPrXml) : null;
       const id = em(pPr, 'pStyle')?.a.val || padrao?.a.styleId || 'Normal';
       const e = doEstilo(id);

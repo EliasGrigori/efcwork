@@ -5,7 +5,7 @@
 /* S1: o ProseMirror e o desenho vêm do editor (deps), não daqui: assim esta carga leva só o código do cabeçalho
    e o editor continua numa parte só (se este arquivo importasse o ProseMirror, ele viraria uma parte dividida entre os dois). */
 import { tabsPlugin } from './tabsDoc.js';
-import { aposentar } from './aposentar.js';
+import { daFila } from './espacos.js'; import { aposentar } from './aposentar.js';
 import * as CR from './cabecalhoRodape.js'; /* v0.6.126 (S1): vem junto, na mesma carga, só quando o cabeçalho abre */
 export { CR };
 
@@ -19,7 +19,7 @@ export function abrirEdicao(deps, { doc, raiz, blocos, E, largura, imagem, numer
   const base = { antes: '', depois: '', blocos: blocos.length ? blocos : [VAZIO] };
   const chave = new PluginKey('cabecalhoVista');
   function enfeitar(pmDoc) {
-    const corpo = dePm(pmDoc, base), decos = [];
+    const corpo = dePm(pmDoc, base), decos = [], fila = [];
     let i = 0;
     pmDoc.forEach((n, pos) => {
       const b = corpo.blocos[i++];
@@ -27,12 +27,13 @@ export function abrirEdicao(deps, { doc, raiz, blocos, E, largura, imagem, numer
       if (n.type.name === 'paragrafo') {
         const m = desenharParagrafo(doc, b, E, numero, imagem), r = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r;
         const lh = m.f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
-        decos.push(Decoration.node(pos, pos + n.nodeSize, { style: css(m.f, r, lh) }));
+        fila.push({ f: m.f, pos, n, style: css(m.f, r, lh) });
       } else if (n.type.name === 'tabela') {
         const el = desenharTabela(doc, b.bruto, E, largura, { imagem });
-        decos.push(Decoration.node(pos, pos + n.nodeSize, { style: el.style.cssText }), ...decosDaTabela(n, pos, el));
+        fila.push({ f: null, pos, n, style: el.style.cssText }); decos.push(...decosDaTabela(n, pos, el));
       }
     });
+    daFila(fila.map((x) => x.f), E.somaEspaco).forEach((v, q) => { const x = fila[q]; decos.push(Decoration.node(x.pos, x.pos + x.n.nodeSize, { style: `${x.style};margin-top:${v.cima}pt;margin-bottom:${v.baixo}pt` })); }); /* v0.6.325 (D-285) */
     return DecorationSet.create(pmDoc, decos);
   }
   const enfeites = new Plugin({

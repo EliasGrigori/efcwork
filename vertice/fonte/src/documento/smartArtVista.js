@@ -14,7 +14,8 @@ const cache = new Map();
 
 /* ---------- desenhar ---------- */
 /** o elemento do desenho (formas lidas do drawingN.xml) em w × h pt. vazios = modelIds dos nós sem texto (mostram "[Texto]") */
-export function elementoDesenho(doc, desenho, w, h, vazios = new Set()) {
+let nFoto = 0;
+export function elementoDesenho(doc, desenho, w, h, vazios = new Set(), fotos = () => null) {
   const P = formasProntas() || {};
   const d = doc.createElement('div');
   d.className = 'dc-smartart';
@@ -40,6 +41,9 @@ export function elementoDesenho(doc, desenho, w, h, vazios = new Set()) {
     svg.setAttribute('aria-hidden', 'true');
     svg.style.cssText = `position:absolute;left:0;top:0;width:${fw}pt;height:${fh}pt;overflow:visible;${f.flipH || f.flipV ? `transform:scale(${f.flipH ? -1 : 1},${f.flipV ? -1 : 1});` : ''}`;
     svg.innerHTML = caminhos.map((c) => `<path d="${c.d}" fill="${c.fill === 'none' || !f.fundo ? 'none' : '#' + f.fundo.hex}"${f.fundo && f.fundo.alfa < 1 ? ` fill-opacity="${f.fundo.alfa}"` : ''} stroke="${c.stroke && f.linha ? '#' + f.linha.hex : 'none'}" stroke-width="${Math.max(0.25, f.lw * kf)}" stroke-linejoin="round"/>`).join('');
+    const url = f.foto && fotos(f.foto.id); /* v0.6.323 (D-284) */
+    if (url) { const [e, c, di, b] = f.foto.folga, [ce, cc, cd, cb] = f.foto.corte, id = 'dc-sa-foto' + ++nFoto, lw = fw * (1 - e - di), lh = fh * (1 - c - b), iw = lw / Math.max(0.01, 1 - ce - cd), ih = lh / Math.max(0.01, 1 - cc - cb), cheias = caminhos.filter((x) => x.fill !== 'none').map((x) => `<path d="${x.d}"/>`).join('');
+      svg.insertAdjacentHTML('afterbegin', `<defs><clipPath id="${id}">${cheias}</clipPath></defs><g clip-path="url(#${id})"><image href="${url}" x="${e * fw - ce * iw}" y="${c * fh - cc * ih}" width="${iw}" height="${ih}" preserveAspectRatio="none"/></g>`); } else if (f.foto) svg.querySelectorAll('path').forEach((x) => x.setAttribute('fill', '#d9d9d9'));
     caixa.appendChild(svg);
     const temTexto = f.paragrafos && f.paragrafos.some((p) => p.runs.some((r) => r.t));
     if (f.paragrafos && f.paragrafos.length && (temTexto || vazios.has(f.modelId))) {
@@ -79,7 +83,7 @@ export function registrar(partes) {
         if (!des) { des = D.lerDesenho(xml, D.temaDe(ps)); cache.set(xml, des); if (cache.size > 40) cache.delete(cache.keys().next().value); }
         const e = D.estadoDe(ps, bruto), vazios = new Set();
         if (e) { const marcar = (l) => l.forEach((n) => { if (!n.texto) vazios.add(n.id); marcar(n.filhos); }); marcar(e.nos); }
-        return elementoDesenho(doc, des, w, h, vazios);
+        return elementoDesenho(doc, des, w, h, vazios, D.fotosDoDesenho(ps, bruto));
       },
     });
   }

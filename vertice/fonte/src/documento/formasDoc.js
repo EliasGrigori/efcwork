@@ -96,7 +96,7 @@ export function lerForma(bruto) {
     cadeia: (/<wps:txbx\b[^>]*\bid="(\d+)"/.exec(wsp) || [])[1] || null, ligada: (() => { const m = /<wps:linkedTxbx\b[^>]*\bid="(\d+)"[^>]*\bseq="(\d+)"/.exec(wsp); return m ? { id: m[1], seq: Number(m[2]) } : null; })(), /* v0.6.157: caixas de texto ligadas */
     ins: { l: ins('lIns', 91440), t: ins('tIns', 45720), r: ins('rIns', 91440), b: ins('bIns', 45720) },
     ancoraTexto: (/\banchor="(\w+)"/.exec(body) || [])[1] || 't', vert: (/\bvert="(\w+)"/.exec(body) || [])[1] || 'horz',
-    corTexto: fonte ? fonte.cor : null,
+    corTexto: fonte ? fonte.cor : null, cresce: /<a:spAutoFit\b/.test(wsp),
     grad: /<a:gradFill\b/.test(antesDoLn) ? lerGradiente(antesDoLn, corDML) : null, efeitos: lerEfeitos(spPr, corDML), efeitosK: efeitosAtuais(spPr), ...efeitoDoTema(spPr, estilo), /* v0.6.158: Gradiente e Efeitos de Forma */
   };
 }
@@ -228,6 +228,8 @@ export function elementoForma(doc, bruto, w, h, caixaDeTexto = null) {
     if (!c && f.ligada) { c = doc.createElement('div'); c.style.width = larg + 'pt'; c.setAttribute('data-espera', ''); } /* v0.6.280: a ligada desenhada antes da primeira recebe o texto dela no ajuste (na impressão a segunda coluna sumia) */
     if (c && (f.cadeia || f.ligada)) { t.setAttribute('data-cadeia', f.cadeia || f.ligada.id); t.setAttribute('data-seq', String(f.ligada ? f.ligada.seq : 0)); t.style.overflow = 'hidden'; t.style.justifyContent = 'flex-start'; if (f.ligada) t.style.visibility = 'hidden'; agendarCadeias(doc); }
     if (c) t.appendChild(c);
+    /* v0.6.325 (D-290): o texto que não cabe na caixa de altura fixa não passa por cima do que vem embaixo (como no Word e no papel); 3 pt de folga para a letra trocada */
+    if (c && f.texto != null && !f.cadeia && !f.ligada && !f.cresce && !vert && !/^(ctr|b)$/.test(f.ancoraTexto) && !c.querySelector('.dc-ancora')) { const g = 6, s = t.style; s.left = L - bw - g + 'pt'; s.right = R - bw - g + 'pt'; s.top = T - bw - g + 'pt'; s.bottom = B - bw - 3 + 'pt'; s.padding = `${g}pt ${g}pt 3pt`; s.overflow = 'hidden'; }
     d.appendChild(t);
   }
   return d;

@@ -75,7 +75,8 @@ export function cssDoTrecho(r, base) {
   if (r.caps) c += 'text-transform:uppercase;';
   if (r.posicao) c += `vertical-align:${r.posicao};`;
   if (r.realce) c += `background-color:${r.realce};`;
-  if (razaoLinha && (r.fonte !== base.fonte || r.pt !== base.pt)) c += `line-height:${lhTrechoCss(razaoLinha(r.fonte))};`;
+  if (r.posicao) c += 'line-height:0;'; /* v0.6.325 (D-288): o sobrescrito e o subscrito não deixam a linha mais alta (como no Word e como a marca da nota) */
+  else if (razaoLinha && (r.fonte !== base.fonte || r.pt !== base.pt)) c += `line-height:${lhTrechoCss(razaoLinha(r.fonte))};`;
   return c + cssEfeitos(r, base);
 }
 

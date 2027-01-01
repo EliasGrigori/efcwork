@@ -5,7 +5,7 @@
    Só roda no navegador (precisa medir). As medidas são em pt. */
 import { Decoration } from 'prosemirror-view';
 import { filhos } from './docx/xmlBruto.js';
-import { lerParagrafo } from './docx/lerDocx.js';
+import { porEspacos } from './espacos.js'; import { lerParagrafo } from './docx/lerDocx.js';
 import { desenharParagrafo, definirNotas } from './paginar.js';
 import { formatarNumero } from './cabecalhoRefs.js'; import { flagsDaTela, comMarcas, FORMATO_NOTA } from './notaFormato.js';
 import { lerNotas, numerosDasNotas, comTextoDaNota, opcoesDeNotas, formatoDeNumero } from './notasXml.js';
@@ -39,7 +39,7 @@ export function criarNotas(ctx) {
     doc.body.appendChild(caixa);
     let h = 0;
     try {
-      for (const p of paragrafosDaNota(t, nota)) { const d = desenharParagrafo(doc, p, E); caixa.appendChild(d.el); }
+      porEspacos(paragrafosDaNota(t, nota).map((p) => { const d = desenharParagrafo(doc, p, E); caixa.appendChild(d.el); return d; }), E.somaEspaco); /* v0.6.325 (D-285) */
       h = caixa.getBoundingClientRect().height / PX;
     } finally { caixa.remove(); }
     if (cache.size > 800) cache.clear();
@@ -76,7 +76,7 @@ export function criarNotas(ctx) {
   function notaEl(t, nota) {
     const el = doc.createElement('div');
     el.className = 'dc-nt'; el.setAttribute('data-nota-ed', t + ':' + nota.id);
-    const ps = paragrafosDaNota(t, nota).map((p) => desenharParagrafo(doc, p, E).el);
+    const ds = paragrafosDaNota(t, nota).map((p) => desenharParagrafo(doc, p, E)), ps = ds.map((d) => d.el); el.style.display = 'flow-root'; porEspacos(ds, E.somaEspaco);
     ps.forEach((p, i) => {
       p.setAttribute('contenteditable', 'true'); p.setAttribute('spellcheck', 'true'); p.classList.add('dc-nt-p');
       if (i === 0 && p.firstChild && p.firstChild.nodeType === 1) { p.firstChild.setAttribute('contenteditable', 'false'); p.firstChild.classList.add('dc-nt-n'); }

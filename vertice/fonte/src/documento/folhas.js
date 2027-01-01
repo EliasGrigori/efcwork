@@ -1,18 +1,19 @@
 /* Vértice Docs · Documento (prova 1, 02/12/2026): monta as folhas para ver (cabeçalho, corpo repartido e rodapé). */
 import { desenharParagrafo, desenharTabela, comNumeroDaFolha, PX } from './paginar.js';
 import { blocosDe } from './docx/xmlBruto.js'; import { lerParagrafo } from './docx/lerDocx.js';
-import { ajustarPendentes } from './tabsDoc.js'; /* v0.6.257 */
+import { porEspacos } from './espacos.js'; import { ajustarPendentes } from './tabsDoc.js'; /* v0.6.257 */
 import { molduraDaFolha } from './estilos.js'; /* v0.6.156: a borda da página sai na impressão */
 
 export function desenharBlocosFolha(doc, blocos, E, largura, numero, imagem = null) {
-  const d = doc.createElement('div');
+  const d = doc.createElement('div'), fila = [], por = (x) => { d.appendChild(x.el); fila.push(x); };
   comNumeroDaFolha(numero, () => { for (const b of blocos) {
-    if (b.tipo === 'p') d.appendChild(desenharParagrafo(doc, b, E, numero, imagem).el);
-    else if (b.nome === 'w:tbl') d.appendChild(desenharTabela(doc, b.bruto, E, largura, { imagem })); /* v0.6.120 (D-93): o logotipo dentro da tabela do cabeçalho */
+    if (b.tipo === 'p') por(desenharParagrafo(doc, b, E, numero, imagem));
+    else if (b.nome === 'w:tbl') por({ el: desenharTabela(doc, b.bruto, E, largura, { imagem }) }); /* v0.6.120 (D-93): o logotipo dentro da tabela do cabeçalho */
     else if (b.nome === 'w:sdt' || b.nome === 'w:customXml') { /* v0.6.263: o número de página que o Word põe pela galeria vem dentro de um controle e não aparecia */
-      const x = b.bruto; for (const f of blocosDe(x)) d.appendChild(f.nome === 'w:p' ? desenharParagrafo(doc, lerParagrafo(x, f), E, numero, imagem).el : desenharTabela(doc, x.slice(f.ini, f.fim), E, largura, { imagem }));
+      const x = b.bruto; for (const f of blocosDe(x)) por(f.nome === 'w:p' ? desenharParagrafo(doc, lerParagrafo(x, f), E, numero, imagem) : { el: desenharTabela(doc, x.slice(f.ini, f.fim), E, largura, { imagem }) });
     }
   } });
+  porEspacos(fila, E.somaEspaco); /* v0.6.325 (D-285) */
   return d;
 }
 

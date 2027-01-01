@@ -6,7 +6,7 @@
    (trHeight) e alinhamento vertical. A mesma função serve à medida, à tela e à impressão. */
 import { arvore, filho, filhos, em } from '../planilha/xlsx/xmlArvore.js';
 import { filhos as filhosBrutos, semCaixa, blocosDe } from './docx/xmlBruto.js';
-import { lerParagrafo } from './docx/lerDocx.js';
+import { porEspacos } from './espacos.js'; import { lerParagrafo } from './docx/lerDocx.js';
 
 const tw = (v) => (v == null ? 0 : Number(v) / 20);
 const LADOS = ['top', 'left', 'bottom', 'right'];
@@ -189,10 +189,11 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
       const caixa = exata ? doc.createElement('div') : td;
       if (exata) { caixa.style.cssText = `max-height:${altEx}pt;overflow:hidden`; td.appendChild(caixa); }
       const largCel = (cols.slice(o.col, o.col + o.span).reduce((a, b) => a + b, 0) || larg / nCol) - m.left - m.right;
+      const fila = []; /* v0.6.325 (D-285): o espaço antes e depois dos parágrafos da célula */
       filhosBrutos(bruto, o.tc.dentroIni, o.tc.dentroFim).filter((f) => f.nome !== 'w:tcPr').forEach((f0, j) => (f0.nome === 'w:sdt' || f0.nome === 'w:customXml' ? blocosDe(bruto, f0.ini, f0.fim) : [f0]).forEach((f) => { /* v0.6.263: controle dentro da célula */
         if (f.nome === 'w:p') {
           const pp = lerParagrafo(bruto, f);
-          const el = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo, tipos.map((tp) => cond.tipos.get(tp)))).el;
+          const dp = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo, tipos.map((tp) => cond.tipos.get(tp)))), el = dp.el; fila.push(dp);
           el.setAttribute('data-f', j);
           /* v0.6.120 (D-93): no texto em pé, o recuo do parágrafo vai ao longo da linha (em cima e embaixo), não dos lados */
           if (escrita) { const s = el.style; s.paddingInlineStart = s.paddingLeft; s.paddingInlineEnd = s.paddingRight; s.paddingLeft = '0pt'; s.paddingRight = '0pt'; }
@@ -201,9 +202,10 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
         } else if (f.nome === 'w:tbl') {
           const sub = bruto.slice(f.ini, f.fim);
           if (E.fotografar) E.fotografar(sub); /* v0.6.120 (D-93): a tabela de dentro fica ilha no editor e é desenhada de novo na tela */
-          const td2 = desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }); td2.setAttribute('data-f', j); caixa.appendChild(td2); /* v0.6.236: a de dentro também se edita */
+          const td2 = desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }); td2.setAttribute('data-f', j); caixa.appendChild(td2); fila.push({ el: td2 }); /* v0.6.236: a de dentro também se edita */
         }
       }));
+      porEspacos(fila, E.somaEspaco); if (escrita) for (const { el: { style: s } } of fila) { s.marginBlockStart = s.marginTop; s.marginBlockEnd = s.marginBottom; s.marginInline = '0'; }
       if (exata && caixa.querySelector('.dc-ancora > *')) { caixa.style.overflow = 'visible'; td.style.overflow = 'visible'; } /* v0.6.280: a altura exata corta o texto, não o desenho flutuante (o cartão de visita saía pela metade no papel) */
       linha.appendChild(td);
     });

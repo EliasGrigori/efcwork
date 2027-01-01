@@ -140,10 +140,12 @@ export function aplicarItens(corpo, itens, marcar = null) {
   const rev = (t) => ({ t, id: String(900000 + acoes.length), autor: marcar.autor || 'Autor', data: marcar.data || '2026-01-01T00:00:00Z' });
   const comF = (p, chave) => { const f = fmt.get(chave), ops = f && lerOps(f.dv); return ops ? comFormato(p, mudarBase(ops, f.base == null ? f.av : f.base, textoComSinais(p).t), fantasma) : p; };
   const troca = (a, novo) => { feitos.add(a.n); acoes.push({ pos: a.pos, ate: a.pos + a.no.nodeSize, o: '', nos: [noDe(marcar ? compararParagrafo(a.p, novo, rev('ins'), rev('del'), fmt.has(a.n) ? { fmt: rev('fmt') } : {}) : { ...novo, itens: juntos(novo.itens) })] }); };
+  /* v0.6.325 (D-287): tirar todos os parágrafos de uma célula travava a proposta inteira; a célula fica com o último, vazio (no Word ela nunca fica sem parágrafo) */
+  const saem = itens.filter((x) => x.dv === null && x.alvo && podeTirar(lista[x.alvo - 1])).map((x) => lista[x.alvo - 1]), casa = (a) => doc.resolve(a.pos).parent, esvazia = (a) => { if (marcar) return false; const c = casa(a), irmaos = saem.filter((y) => casa(y) === c); return irmaos.length === c.childCount && irmaos[irmaos.length - 1] === a; };
   for (const x of itens) {
     const a = x.alvo && lista[x.alvo - 1]; if (!a || ehFormato(x)) continue;
     if (ehNovo(x)) { const p = comF(novoComo(a.p, x.dv), x.cel); acoes.push({ pos: a.pos + a.no.nodeSize, ate: a.pos + a.no.nodeSize, o: ordemNova(x.cel), nos: [noDe(marcar ? marcaDoParagrafo(p, rev('ins')) : p)] }); continue; }
-    if (x.dv === null) { if (!podeTirar(a)) continue; feitos.add(a.n); acoes.push({ pos: a.pos, ate: a.pos + a.no.nodeSize, o: '', nos: marcar ? [noDe(marcaDoParagrafo(a.p, rev('del')))] : [] }); continue; }
+    if (x.dv === null) { if (!podeTirar(a)) continue; if (esvazia(a)) { troca(a, comTexto(a.p, '')); continue; } feitos.add(a.n); acoes.push({ pos: a.pos, ate: a.pos + a.no.nodeSize, o: '', nos: marcar ? [noDe(marcaDoParagrafo(a.p, rev('del')))] : [] }); continue; }
     troca(a, comF(comTexto(a.p, x.dv), a.n));
   }
   for (const k of fmt.keys()) if (typeof k === 'number' && !feitos.has(k)) troca(lista[k - 1], comF(lista[k - 1].p, k)); /* só a formatação */

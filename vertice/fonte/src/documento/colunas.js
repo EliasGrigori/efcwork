@@ -7,7 +7,7 @@
    - a quebra de coluna leva o que vem depois para o alto da coluna seguinte (da última coluna, para a folha seguinte);
    - na tela (editor), cada bloco é posto na coluna dele por um deslocamento: o texto continua um só, em sequência.
    Documento de uma seção e uma coluna continua no paginar() de sempre (o editor só usa este quando precisa). */
-import { dividirLinha, fimDoTrecho, semPartirJuntas } from './paginar.js';
+import { ladosDe } from './espacos.js'; import { dividirLinha, fimDoTrecho, semPartirJuntas } from './paginar.js';
 
 /** cada pedaço: { bloco, de, ate, y, vao, col, x, w, sec, reg }. info: { secaoDe: [], secoes: [{ tipo, cols: { num, x, w, linha } }] } */
 export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
@@ -28,11 +28,8 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
   const nova = () => { if (c < cols().num - 1) { c++; y = topoReg; } else novaPagina(); };
   const noTopo = () => y <= topoReg + 0.001;
   const vao = (m, a) => {
-    let antes = m.antes, depois = a ? a.depois : 0;
-    if (!a) return antes;
-    const mesmo = a.f && m.f && a.f.estilo === m.f.estilo;
-    if (mesmo && a.f.contextual) depois = 0;
-    if (mesmo && m.f.contextual) antes = 0;
+    if (!a) return m.f && m.f.antesAuto ? 0 : m.antes;
+    const { antes, depois } = ladosDe(a, m); /* v0.6.325: contextual e automático (espacos.js) */
     if (noTopo()) return quebrou && modo >= 15 ? 0 : Math.max(0, antes - (somar ? 0 : depois));
     return somar ? antes + depois : Math.max(antes, depois);
   };
@@ -67,7 +64,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
     let g = vao(m, ant) + (!noTopo() && m.desce || 0);
     const tudo = g + total(m);
     if (f.manterProx && medidas[k + 1] && !noTopo() && fimDoTrecho(m.linhas, 0, cols().num > 1) === m.linhas.length) {
-      const p2 = medidas[k + 1], g2 = somar ? m.depois + p2.antes : Math.max(m.depois, p2.antes);
+      const p2 = medidas[k + 1], L = ladosDe(m, p2), g2 = somar ? L.depois + L.antes : Math.max(L.depois, L.antes);
       const L2 = p2.linhas.length, min = p2.tipo === 'p' && (p2.f?.viuvas ?? viuvasPadrao) ? (L2 <= 3 ? L2 : 2) : 1;
       const precisa = p2.linhas.slice(0, min).reduce((s2, l) => s2 + l.altura, 0);
       if (y + tudo + g2 + precisa > altura() && tudo <= altura() - topoReg) { nova(); g = vao(m, ant); }
@@ -90,7 +87,7 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
         if (n === 1 && i === 0 && resto > 1) n = 0;
         else if (resto - n === 1 && n > 1) n -= 1;
       }
-      if (m.tipo === 'tabela' && i + n < L) n = semPartirJuntas(m.linhas, i, n);
+      if (m.tipo !== 'p' && i + n < L) n = semPartirJuntas(m.linhas, i, n);
       if (i + n < L && m.tipo === 'tabela' && cols().num === 1 && !m.linhas[i + n].presa) { const m2 = dividirLinha(medidas, k, i + n, altura() - h - (reservaCom(ex) - reservaCom(0)), nCab); if (m2) { m = m2; L = F = m.linhas.length; n += 1; } } /* v0.6.320 */
       if (n === 0 && y <= topoReg + cabAqui + 0.001) n = Math.max(1, j - i);
       if (n > 0) {

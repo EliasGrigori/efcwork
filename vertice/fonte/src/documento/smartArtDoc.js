@@ -2,6 +2,7 @@
    word/diagrams/dataN.xml (os textos e quem é filho de quem), layoutN.xml, quickStyleN.xml, colorsN.xml (o Word reconhece
    pelo uniqueId) e drawingN.xml (o desenho pronto, com cada forma no lugar: é dele que a tela desenha, e o que faz o SmartArt
    abrir igual mesmo onde não é reconhecido). Também lê o SmartArt que veio do Word (dados e desenho). Sem DOM. */
+import { vistaDaImagem } from '../nucleo/figuras.js';
 import { caixaDoXfrm, comDesvio, lugarDoTexto, parteDe } from '../nucleo/corDrawing.js';
 import { LAYOUTS, CORES, layoutPorUnique, coresPorUnique, formasDoLayout, TEMA_OFFICE } from './smartArtLayouts.js';
 
@@ -141,6 +142,21 @@ function cor(xml, tema) {
   if (lm != null || lo != null) rgb = rgb.map((x) => Math.max(0, Math.min(255, Math.round(x * (lm == null ? 1 : lm) + 255 * (lo || 0)))));
   return { hex: rgb.map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase(), alfa: al == null ? 1 : al };
 }
+/** a foto de fundo de uma forma: { id, corte: [e, c, d, b], folga: [e, c, d, b] } (frações; folga negativa = a foto passa da forma) */
+function fotoDe(xml) {
+  const id = (/r:embed="([^"]+)"/.exec(xml) || [])[1]; if (!id) return null; const quatro = (re) => { const m = (re.exec(xml) || [''])[0]; return ['l', 't', 'r', 'b'].map((k) => { const v = at(m, k); return v == null ? 0 : parteDe(v); }); };
+  return { id, corte: quatro(/<a:srcRect\b[^>]*>/), folga: quatro(/<a:fillRect\b[^>]*>/), lado: /<a:tile\b/.test(xml) };
+}
+/** o endereço (data:) de cada foto do desenho do SmartArt: rId das ligações do drawingN.xml */
+export function fotosDoDesenho(partes, bruto) {
+  const rd = relDesenho(partes, bruto), d = rd && alvo(partes, rd); if (!d) return () => null; const rels = texto(partes, d.replace(/([^/]+)$/, '_rels/$1.rels')) || '';
+  return (id) => {
+    const m = [...rels.matchAll(/<Relationship\b[^>]*>/g)].find((x) => at(x[0], 'Id') === id), t = m && at(m[0], 'Target'); if (!t) return null;
+    const nome = t.startsWith('/') ? t.slice(1) : d.replace(/[^/]+$/, '').concat(t).replace(/[^/]+\/\.\.\//g, ''), p = partes.find((x) => x.nome === nome), ext = (/\.(\w+)$/.exec(nome) || [])[1];
+    if (p && p.b64 && /^(emf|wmf)$/i.test(ext)) return vistaDaImagem(`data:image/x-${ext.toLowerCase()};base64,${p.b64}`) || null;
+    return p && p.b64 && /^(png|jpe?g|gif|webp|bmp)$/i.test(ext) ? `data:image/${/^jpe?g$/i.test(ext) ? 'jpeg' : ext.toLowerCase()};base64,${p.b64}` : null;
+  };
+}
 /** as formas do desenho (EMU convertido para pt): { prst, cam (pontos da custGeom), x, y, w, h, rot, flipH, flipV, fundo, linha, lw, paragrafos, ins, ancora } */
 export function lerDesenho(xml, tema = TEMA_OFFICE) {
   const out = [];
@@ -161,6 +177,7 @@ export function lerDesenho(xml, tema = TEMA_OFFICE) {
     const semLn = spPr.replace(/<a:ln\b[^>]*?(?:\/>|>[\s\S]*?<\/a:ln>)/, '');
     const est = (/<dsp:style>([\s\S]*?)<\/dsp:style>/.exec(s) || ['', ''])[1];
     if (/<a:noFill\/>/.test(semLn.replace(/<a:xfrm[\s\S]*?<\/a:xfrm>/, ''))) f.fundo = null;
+    else if (/<a:blipFill\b/.test(semLn)) { f.fundo = null; f.foto = fotoDe((/<a:blipFill\b[\s\S]*?<\/a:blipFill>/.exec(semLn) || [''])[0]); } /* v0.6.323 (D-284): a foto de fundo da forma */
     else if (/<a:solidFill>/.test(semLn)) f.fundo = cor((/<a:solidFill>[\s\S]*?<\/a:solidFill>/.exec(semLn) || [''])[0], tema);
     else if (/<a:gradFill\b/.test(semLn)) f.fundo = cor((/<a:gs\b[\s\S]*?<\/a:gs>/.exec(semLn) || [''])[0], tema);
     else { const fr = /<a:fillRef idx="(\d+)">([\s\S]*?)<\/a:fillRef>/.exec(est); f.fundo = fr && fr[1] !== '0' ? cor(fr[2], tema) : null; }
