@@ -129,6 +129,8 @@ export function limparFormatos(c, abaId, faixas) {
     const { s, ...resto } = cel;
     lote.por(abaId, k, resto);
   }
+  /* v0.6.333 (D-330): a cor que vale para a coluna (ou a linha) inteira também sai, quando ela toda está escolhida */
+  for (const [k, de, a, maximo, i, j] of [['estC', 'l1', 'l2', MAX_LIN, 'c1', 'c2'], ['estL', 'c1', 'c2', MAX_COL, 'l1', 'l2']]) { const fs = faixas.filter((f) => f[de] === 0 && f[a] >= maximo - 1), m = aba[k]; if (!fs.length || !m) continue; const nova = Object.fromEntries(Object.entries(m).filter(([q]) => !fs.some((f) => +q >= f[i] && +q <= f[j]))); if (Object.keys(nova).length !== Object.keys(m).length) lote.outras[`conteudo.abas.${abaId}.${k}`] = Object.keys(nova).length ? nova : undefined; if (k === 'estC' && aba.estCFim && fs.some((f) => f.c1 <= aba.estCFim.c && f.c2 >= MAX_COL - 1)) lote.outras[`conteudo.abas.${abaId}.estCFim`] = undefined; }
   const mesc = (aba.mesc || []).filter((t) => !faixas.some((f) => { const m = mescladas({ mesc: [t] })[0]; return m && m.l1 >= f.l1 && m.l2 <= f.l2 && m.c1 >= f.c1 && m.c2 <= f.c2; }));
   if (mesc.length !== (aba.mesc || []).length) lote.outras[`conteudo.abas.${abaId}.mesc`] = mesc;
   return lote;

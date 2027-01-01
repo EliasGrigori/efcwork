@@ -197,3 +197,5 @@ testar-papel-planilha-cel
 testar-planilha-inteira
 testar-excel4
 testar-excel4-cel
+testar-excel4b
+testar-excel4b-cel

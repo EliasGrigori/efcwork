@@ -35,7 +35,7 @@ export function lerArea(c, id, motor, texto) {
     if (m) { const cM = cols.filter((q2) => q2 >= m.c1 && q2 <= m.c2), lM = lins.filter((q2) => q2 >= m.l1 && q2 <= m.l2); if (k !== cM[0]) return { some: true }; L = m.l1; C = m.c1; x = { cs: cM.length, rs: lM.length, cont: l !== lM[0] }; }
     const tc = textoCelula(motor, c, id, L, C), e = tc.e || {}; if (e.bd && (e.bd.t || e.bd.b || e.bd.l || e.bd.r)) temBorda = true;
     let bd = e.bd || {}, bdcs = { ...(e.bdcs || {}) }; if (x.cs > 1 || x.rs > 1) { const u = (c.estilos[(a.cel[chave(m.l2, m.c2)] || {}).s] || {}); if (u.bd) bd = { ...bd, r: bd.r || u.bd.r, b: bd.b || u.bd.b }; }
-    const num = typeof tc.v === 'number', t0 = tc.t == null ? '' : String(tc.t);
+    const num = typeof tc.v === 'number', t0 = tc.ck != null ? (tc.ck === 1 ? '\u2611' : '\u2610') /* v0.6.333: Caixa de Seleção */ : tc.t == null ? '' : String(tc.t);
     return { num, t: num ? t0.replace(/ /g, '\u00a0') : t0, /* número não quebra a linha */ al: tc.al, cor: tc.cor, e: { ...e, bd, bdcs }, ...x };
   }));
   /* na planilha o número que não cabe vira ####; aqui a coluna dele abre o necessário */

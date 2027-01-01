@@ -41,7 +41,7 @@ const PRINCIPAL = {
 const FAIXAS = {
   planilha: [ABA_ARQUIVO,
     /* v0.6.21 (R25): Página Inicial nos lugares do Excel — mesma ordem de grupos, mesma posição dos botões dentro de cada grupo */
-    { id: 'inicio', nome: 'Página Inicial', grupos: [{ ...GRUPO_TRANSFERENCIA, itens: [['gm', 'colarPl'], ...GRUPO_TRANSFERENCIA.itens.slice(1)] }, /* v0.6.198 (R51): Colar com a setinha do Excel */
+    { id: 'inicio', nome: 'Página Inicial', grupos: [{ ...GRUPO_TRANSFERENCIA, itens: [['gm', 'colarPl'], ['col', ['editar.recortar', ['menu', 'copiarPl'], 'editar.pincel']]] }, /* v0.6.198 (R51): Colar com a setinha do Excel */
       { nome: 'Fonte', itens: [['pilha', [
         [['cx', 'fonte'], ['cx', 'tamanho'], 'formatar.aumentarFonte', 'formatar.diminuirFonte'],
         ['formatar.negrito', 'formatar.italico', 'formatar.sublinhado', '|', 'formatar.bordas', '|', 'formatar.preenchimento', 'formatar.corFonte']]]] },
@@ -57,7 +57,7 @@ const FAIXAS = {
     /* v0.6.21 parte 2 (R25): Inserir nos lugares do Excel (Tabelas, Ilustrações, Gráficos, Links, Comentários, Texto); o que o Excel não tem fica no fim, em "Do Vértice".
        Nova aba, Inserir linha e Inserir coluna moram em Página Inicial › Células › Inserir, como no Excel. */
     { id: 'inserir', nome: 'Inserir', grupos: [
-      { nome: 'Tabelas', itens: [['g', 'dados.dinamica'], ['g', 'inserir.tabela']] },
+      { nome: 'Tabelas', itens: [['g', 'dados.dinamica'], ['g', 'inserir.tabela'], ['g', 'inserir.caixaSelecao']] }, /* v0.6.333: Caixa de Seleção */
       { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['g', 'inserir.formas']] },
       { nome: 'Gráficos', itens: [['g', 'inserir.grafico'], ['pilha', [
         [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca']],
@@ -75,12 +75,12 @@ const FAIXAS = {
       { nome: 'Do Vértice', itens: [['gm', 'ajustarPag'], ['col', ['arquivo.exportarPDF']]] }] },
     /* v0.6.21 parte 2 (R25): Fórmulas nos lugares do Excel (Biblioteca de funções, Nomes definidos, Auditoria de fórmulas) */
     { id: 'formulas', nome: 'Fórmulas', grupos: [
-      { nome: 'Biblioteca de Funções', itens: [['g', 'formula.inserir'], ['col', [['menu', 'autosoma'], ['menu', 'fnEst'], ['menu', 'fnFin']]], /* v0.6.196 (R51): nomes e ordem do Excel 365; Estatística no lugar de Usadas Recentemente */
+      { nome: 'Biblioteca de Funções', itens: [['gm', 'fnRec'], ['col', [['menu', 'autosoma'], ['menu', 'fnEst'], ['menu', 'fnFin']]], /* v0.6.196 (R51): nomes e ordem do Excel 365; Estatística no lugar de Usadas Recentemente */
         ['col', [['menu', 'fnLogica'], ['menu', 'fnTexto'], ['menu', 'fnData']]],
         ['col', [['menu', 'fnBusca'], ['menu', 'fnMat'], ['menu', 'fnMais']]]] },
       { nome: 'Nomes Definidos', itens: [['g', 'formula.nomes'], ['col', ['formula.nome', 'formula.usarNome', 'formula.nomesDaSelecao']]] },
       { nome: 'Auditoria de Fórmulas', itens: [['col', ['formula.rastrearPrecedentes', 'formula.rastrearDependentes', 'formula.removerSetas']], ['col', ['formula.mostrarFormulas', 'formula.problemas', 'formula.avaliar']], ['g', 'formula.inspecao']] },
-      { nome: 'Cálculo', itens: [['g', 'formula.calcularAgora'], ['g', 'formula.iterativo']] },
+      { nome: 'Cálculo', itens: [['col', [['menu', 'opcoesCalculo'], 'formula.calcularAgora', 'formula.calcularPlanilha']]] }, /* v0.6.333: como no Excel */
       { nome: 'Do Vértice', itens: [['col', ['formula.origem', 'formula.fluxo', 'formula.explicar']], ['col', ['formula.montar', 'planilha.cabecalho']]] }] },
     /* v0.6.21 parte 3 (R25): Dados, Revisão e Exibir nos lugares do Excel; o que é só do Vértice fica no fim */
     { id: 'dados', nome: 'Dados', grupos: [
@@ -96,7 +96,7 @@ const FAIXAS = {
       { nome: 'Do Vértice', itens: [['g', 'arquivo.versoes', 'Versões e revisões'], ['g', 'revisao.compararPlanilha', 'Comparar']] }] }, /* v0.6.283 */
     { id: 'exibir', nome: 'Exibir', grupos: [
       { nome: 'Modos de Exibição de Pasta de Trabalho', itens: [['g', 'exibir.vistaNormal'], ['g', 'exibir.vistaQuebra', 'Quebra de Página'], ['g', 'exibir.vistaLayout']] }, /* v0.6.197 (R51): grupos e nomes do Excel 365 */
-      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.mostrarFx', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]], ['col', [['r', 'exibir.barraFormula', 'Barra alta']]]] },
+      { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.mostrarFx', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]], ['col', [['r', 'exibir.barraFormula', 'Barra alta'], ['menu', 'foco']]]] },
       { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%'], ['g', 'exibir.zoomSelecao', 'Zoom na Seleção']] },
       { nome: 'Janela', itens: [['g', 'exibir.novaJanela'], ['gm', 'congelar'], ['col', ['exibir.organizarTudo', ['menu', 'alternarJanelasDoc']]]] }, { nome: 'Do Vértice', itens: [['col', ['exibir.abaGrafico', 'exibir.folhaClara']], ...GRUPOS_EXIBIR_DOC[1].itens] }] },
   ],
@@ -350,7 +350,7 @@ function BotaoMenuFaixa({ chave, cx, soIcone, grande, prim }) { /* prim: v0.6.19
   );
   if (m.comp) return m.comp({ cx }); /* v0.6.168: um grupo desenhado pelo componente (as canetas da aba Desenhar) */ if (m.direto) {
     return (
-      <span className={'rb-duplo' + (grande ? ' grande' : '')}>
+      <span className={'rb-duplo' + (grande ? ' grande' : '') + (m.lado ? ' lado' : '')}>
         {grande ? <BotaoCmd id={m.direto} cx={cx} rotulo={m.nome} prim={prim} /> : <BotaoCmd id={m.direto} tipo={soIcone ? 'i' : 's'} cx={cx} rotulo={m.nome} />}
         <button ref={ref} type="button" className={'rbs rb-abre rb-so-seta' + (aberto ? ' aberto' : '')} data-menu-faixa={chave} data-fam={fam} data-dica={m.dica} aria-label={m.seta || 'Opções de ' + m.nome} aria-haspopup="menu" aria-expanded={aberto}
           disabled={todosBloq} onClick={() => setAberto(!aberto)}><Icone n="chevronBaixo" className="rb-seta" /></button>

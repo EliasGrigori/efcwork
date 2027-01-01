@@ -1,6 +1,6 @@
 /* EFCdocs — estilos do Excel (styles.xml) ⇄ estilos da planilha do EFCdocs.
    EFCdocs: { b, i, u, st, tam, fonte, cor, fundo, al:'e'|'c'|'d', av:'t'|'m', qb, nf, bd:{t,b,l,r: 1|2|3}, bdc } */
-import { atributos, tags, tag, escapar } from './xml.js';
+import { EXT_CAIXA } from '../caixaCelula.js'; import { atributos, tags, tag, escapar } from './xml.js';
 
 /* ---------- cores ---------- */
 const INDEXADAS = ('000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF ' +
@@ -101,7 +101,7 @@ export function lerDxf(dentro, corFn) {
 }
 
 /** styles.xml → lista de estilos do EFCdocs, um por "xf" (o s="N" da célula). */
-export function lerEstilos(xml, tema) {
+export function lerEstilos(xml, tema, caixas = null) { /* caixas: v0.6.333, os números de xfComplement que são Caixa de Seleção (null = todos) */
   const fmts = { ...FORMATOS_EMBUTIDOS };
   if (!xml) return { xfs: [{}], fonteBase: { nome: 'Calibri', tam: 11 }, fmts, dxfs: [], corFn: () => null };
   for (const n of tags(tag(xml, 'numFmts')?.dentro || '', 'numFmt')) fmts[+n.a.numFmtId] = n.a.formatCode;
@@ -161,7 +161,7 @@ export function lerEstilos(xml, tema) {
   const AL = { left: 'e', center: 'c', centerContinuous: 'c', right: 'd', justify: 'e', distributed: 'c', fill: 'e' };
   const AV = { top: 't', center: 'm', justify: 'm', distributed: 'm' };
   const ALX = new Set(['justify', 'distributed', 'fill', 'centerContinuous']);
-  const xfs = tags(tag(xml, 'cellXfs')?.dentro || '', 'xf').map((x) => {
+  const lerXf = (x) => {
     const e = {};
     const f = fontes[+(x.a.fontId || 0)];
     if (f) {
@@ -191,11 +191,16 @@ export function lerEstilos(xml, tema) {
       if (+al.a.indent > 0) e.ind = +al.a.indent;
       if (al.a.shrinkToFit === '1' || al.a.shrinkToFit === 'true') e.enc = true;
     }
+    { const q = /<(?:\w+:)?xfComplement\b[^>]*\bi="(\d+)"/.exec(x.dentro || ''); if (q && (!caixas || caixas.has(+q[1]))) e.ck = true; } /* v0.6.333 */
     return e;
-  });
+  };
+  const xfs = tags(tag(xml, 'cellXfs')?.dentro || '', 'xf').map(lerXf);
+  /* v0.6.333: os estilos de célula feitos pela pessoa (os do próprio Excel têm builtinId) */
+  const brutosE = tags(tag(xml, 'cellStyleXfs')?.dentro || '', 'xf'), estCel = [];
+  for (const s of tags(tag(xml, 'cellStyles')?.dentro || '', 'cellStyle')) { const nome = String(s.a.name || '').trim(); if (s.a.builtinId != null || s.a.hidden === '1' || !nome || nome.length > 60 || !brutosE[+s.a.xfId] || estCel.length >= 60 || estCel.some((q) => q.nome.toLowerCase() === nome.toLowerCase())) continue; const e = lerXf(brutosE[+s.a.xfId]); if (Object.keys(e).some((k) => e[k] && k !== 'fonte')) estCel.push({ nome, e }); }
   if (!xfs.length) xfs.push({});
   const dxfs = tags(tag(xml, 'dxfs')?.dentro || '', 'dxf').map((d) => lerDxf(d.dentro, cor));
-  return { xfs, fonteBase: { nome: base.nome || 'Calibri', tam: base.tam || 11 }, fmts, dxfs, corFn: cor, tabProprias: lerTabProprias(xml, cor) };
+  return { xfs, fonteBase: { nome: base.nome || 'Calibri', tam: base.tam || 11 }, fmts, dxfs, corFn: cor, tabProprias: lerTabProprias(xml, cor), estCel };
 }
 
 /* ---------- v0.6.58 (D-17): estilos de tabela PRÓPRIOS do arquivo (tableStyles + dxf) ----------
@@ -270,7 +275,7 @@ const hexArgb = (h) => 'FF' + String(h).replace('#', '').toUpperCase().padStart(
 const LARG_BORDA = { 1: 'thin', 2: 'medium', 3: 'thick' };
 
 /** Estilos do EFCdocs → styles.xml. O estilo N do EFCdocs vira o xf N do Excel. */
-export function gravarEstilos(estilos, fonteBase = 'Calibri', dxfs = [], tamBase = 11, tabProprias = null) {
+export function gravarEstilos(estilos, fonteBase = 'Calibri', dxfs = [], tamBase = 11, tabProprias = null, estCel = null) {
   const tp = tabPropriasXml(tabProprias, dxfs.length); /* v0.6.58 (D-17): estilos próprios das tabelas voltam ao arquivo */
   const fontes = [], fundos = [], bordas = [], fmts = [], xfs = [];
   const idx = (lista, x) => { const k = JSON.stringify(x); let i = lista.findIndex((y) => y.k === k); if (i < 0) { lista.push({ k, x }); i = lista.length - 1; } return i; };
@@ -287,7 +292,8 @@ export function gravarEstilos(estilos, fonteBase = 'Calibri', dxfs = [], tamBase
     if (!mapaFmt.has(nf)) { mapaFmt.set(nf, proximoFmt); fmts.push({ id: proximoFmt, nf }); proximoFmt++; }
     return mapaFmt.get(nf);
   };
-  for (const e0 of estilos.length ? estilos : [{}]) {
+  const proprios = (Array.isArray(estCel) ? estCel : []).filter((q) => q && q.nome && q.e), nE = Math.max(1, estilos.length); /* v0.6.333: Novo Estilo de Célula */
+  for (const e0 of [...(estilos.length ? estilos : [{}]), ...proprios.map((q) => q.e)]) {
     const e = e0 || {};
     const fonte = { b: !!e.b, i: !!e.i, u: !!e.u, st: !!e.st, tam: e.tam || 11, nome: e.fonte || null, cor: e.cor || null };
     const fo = idx(fontes, fonte.b || fonte.i || fonte.u || fonte.st || fonte.tam !== tb || fonte.nome || fonte.cor ? fonte : { tam: tb });
@@ -298,7 +304,7 @@ export function gravarEstilos(estilos, fonteBase = 'Calibri', dxfs = [], tamBase
     xfs.push({ fo, fi, bo, nf, al: e.al, av: e.av, qb: !!e.qb, lib: !!e.lib,
       /* v0.6.14 (D-46): só vale enquanto a pessoa não trocou o alinhamento (justificado só se ainda está "à esquerda") */
       alx: e.alx && ALX_VOLTA[e.alx] === (e.al || null) ? e.alx : null, avx: e.avx && e.av === 'm' ? e.avx : null,
-      rot: e.rot || 0, ind: e.ind || 0, enc: !!e.enc });
+      rot: e.rot || 0, ind: e.ind || 0, enc: !!e.enc, ck: !!e.ck });
   }
   const fonteXml = ({ x }) => {
     let s = '<font>';
@@ -330,7 +336,7 @@ export function gravarEstilos(estilos, fonteBase = 'Calibri', dxfs = [], tamBase
     if (x.fo) s += ' applyFont="1"';
     if (x.fi) s += ' applyFill="1"';
     if (x.bo) s += ' applyBorder="1"';
-    const prot = x.lib ? '<protection locked="0"/>' : '';
+    const prot = (x.lib ? '<protection locked="0"/>' : '') + (x.ck ? EXT_CAIXA : '');
     if (x.lib) s += ' applyProtection="1"';
     if (!al) return prot ? s + '>' + prot + '</xf>' : s + '/>';
     s += ' applyAlignment="1"><alignment';
@@ -348,9 +354,9 @@ export function gravarEstilos(estilos, fonteBase = 'Calibri', dxfs = [], tamBase
     `<fonts count="${fontes.length}">${fontes.map(fonteXml).join('')}</fonts>` +
     `<fills count="${fundos.length}">${fundos.map(fundoXml).join('')}</fills>` +
     `<borders count="${bordas.length}">${bordas.map(bordaXml).join('')}</borders>` +
-    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    `<cellXfs count="${xfs.length}">${xfs.map(xfXml).join('')}</cellXfs>` +
-    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+    `<cellStyleXfs count="${1 + proprios.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>${xfs.slice(nE).map((x) => xfXml(x).replace(' xfId="0"', '')).join('')}</cellStyleXfs>` +
+    `<cellXfs count="${nE}">${xfs.slice(0, nE).map(xfXml).join('')}</cellXfs>` +
+    `<cellStyles count="${1 + proprios.length}"><cellStyle name="Normal" xfId="0" builtinId="0"/>${proprios.map((q, i) => `<cellStyle name="${escapar(q.nome, true)}" xfId="${i + 1}"/>`).join('')}</cellStyles>` +
     `<dxfs count="${dxfs.length + tp.dxfs.length}">${dxfs.map(dxfXml).join('')}${tp.dxfs.join('')}</dxfs>${tp.estilos.length ? `<tableStyles count="${tp.estilos.length}" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16">${tp.estilos.join('')}</tableStyles>` : '<tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>'}` +
     '</styleSheet>';
   return xml;

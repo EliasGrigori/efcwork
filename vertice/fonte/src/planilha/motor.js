@@ -678,11 +678,20 @@ export class Motor {
    * Devolve o número de fórmulas recalculadas.
    */
   atualizar(novo) {
+    const r = this.atualizar0(novo); if (r !== -1) { if (!novo.calcMan && this.pend && this.pend.size) this.calcularPendentes(); return r; }
+    const rapida = this.viaRapida; this.viaRapida = false; if (this.pend && this.pend.size) { this.pend = null; if (rapida) this.recalcularTudo(); } return r; /* v0.6.333: os valores levados de antes podiam estar atrasados */
+  }
+  /** v0.6.333 (Opções de Cálculo › Manual): calcula o que ficou esperando; com abaId, só as contas daquela aba */
+  calcularPendentes(abaId = null) {
+    const pend = this.pend || new Set(), daqui = (fk) => !abaId || fk.startsWith(abaId + '|'), todos = this.espalhar(new Set([...pend, ...this.volateis])), vai = abaId ? new Set([...todos].filter(daqui)) : todos;
+    this.pend = abaId ? new Set([...todos].filter((fk) => !daqui(fk) && pend.size)) : null; this.recalcularSujos(vai); this.rev = (this.rev || 0) + 1; return vai.size;
+  }
+  atualizar0(novo) {
     const velho = this.c;
     if (novo === velho) return 0;
-    const dica = this.dica; this.dica = null; if (trocarSeServe(this, novo)) return -1; /* v0.6.249 */
+    const dica = this.dica; this.dica = null; this.viaRapida = true; if (trocarSeServe(this, novo)) return -1; /* v0.6.249 */
     if (dica && dica.de === velho && this.carregarDeslocado(novo, dica)) return -1; const volta = voltaDaAndada(this.andada, velho, novo); if (volta && this.carregarDeslocado(novo, volta)) return -1;
-    this.rev = (this.rev || 0) + 1;
+    this.viaRapida = false; this.rev = (this.rev || 0) + 1;
     const estrutura = novo.ordem.length !== velho.ordem.length || novo.ordem.some((id, i) => id !== velho.ordem[i] || !velho.abas[id] || velho.abas[id].nome !== novo.abas[id].nome) || novo.nomes !== velho.nomes || novo.iter !== velho.iter;
     if (estrutura) { this.carregar(novo); return -1; }
     const mudou = [];
@@ -738,12 +747,16 @@ export class Motor {
     if (mudou.length) {
       for (const id of novo.ordem) for (const [kk, fm] of this.form[id]) if (this.vals[id].get(kk) === E.DESPEJAR) sujos.add(fm.fk);
     }
-    for (const fk of this.volateis) sujos.add(fk);
+    if (!novo.calcMan) for (const fk of this.volateis) sujos.add(fk);
     if (ocultasMudaram) for (const fk of this.subtotais) sujos.add(fk);
     const celulas = [];
     for (const [id, ch] of mudou) { const p = lerChave(ch); if (p) celulas.push([id, p.l, p.c]); }
     if (!sujos.size) { this.esquecerFaixas(celulas); return 0; }
-    const todos = this.espalhar(sujos);
+    let todos = this.espalhar(sujos);
+    if (novo.calcMan) { /* v0.6.333: só a conta que a pessoa acabou de escrever; o resto espera o Calcular Agora (F9) */
+      const jaFeitas = new Set(), pend = new Set(this.pend || []); for (const [id, ch] of mudou) { const p = lerChave(ch); if (p && this.form[id].has(K(p.l, p.c))) jaFeitas.add(FK(id, K(p.l, p.c))); }
+      for (const fk of todos) if (!jaFeitas.has(fk)) pend.add(fk); for (const fk of jaFeitas) pend.delete(fk); this.pend = pend; todos = jaFeitas; if (!todos.size) { this.esquecerFaixas(celulas); return 0; }
+    }
     /* v0.6.175: só as faixas com célula mudada ou fórmula a recalcular são remontadas (área derramada que muda limpa tudo, como antes) */
     let limpar = todos.size + celulas.length > 3000;
     for (const fk of todos) { if (limpar) break; const [id, k] = deFK(fk); if (this.spillDe[id] && this.spillDe[id].has(k)) limpar = true; else { const [l, c] = LC(k); celulas.push([id, l, c]); } }

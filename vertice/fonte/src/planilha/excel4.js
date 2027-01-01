@@ -3,10 +3,10 @@
    x = { c, abaId, aba, motor, ativa, faixa, faixas, mudar, cx, ed, regiao(l, c), area(), trocarAba, trata, somenteLeitura } */
 import { createElement, lazy, Suspense } from 'react';
 import { limparAvancado } from './filtroAvancado.js';
-import { lerEndereco, normalFaixa, textoFaixa } from './ref.js';
+import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inserirCaixas } from './caixaCelula.js'; import * as L from './limparMais.js'; import { estiloVisto } from './grade.js'; import { largPadrao } from './modelo.js';
 
 const preguica = (nome) => { const L = lazy(() => import('./excel4Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
-const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise');
+const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise'), JanelaNovoEstilo = preguica('JanelaNovoEstilo');
 
 /** A lista que o Filtro Avançado sugere: a seleção, a que já está filtrada ou a região em volta; os critérios: o bloco de cima ou do lado com um título igual. */
 function sugerir(x) {
@@ -20,11 +20,26 @@ function sugerir(x) {
 
 /** Trata o comando se for daqui (undefined = não é). */
 export function tratarExcel4(id, x) {
-  const abrir = (Componente, props) => x.ed(() => x.cx.perguntar({ Componente, props: { x, ...props } }));
+  const fs = () => x.faixas.map(normalFaixa), abrir = (Componente, props) => x.ed(() => x.cx.perguntar({ Componente, props: { x, ...props } }));
   switch (id) {
     case 'dados.avancado': return abrir(JanelaFiltroAvancado, sugerir(x));
     case 'dados.analise': { const f = normalFaixa(x.area()); return abrir(JanelaAnalise, { area: f.l1 === f.l2 && f.c1 === f.c2 ? '' : textoFaixa(f), f }); }
-    default: return undefined;
+    /* v0.6.333 */
+    case 'inserir.caixaSelecao': return x.ed(() => { const r = inserirCaixas(x.c, x.abaId, fs()); if (r.erro) { x.cx.avisar(r.erro, { ic: 'aviso' }); return; } if (r.lote.vazio) { x.cx.avisar('Estas células já têm a caixa de seleção.', { ic: 'n:caixaCelula' }); return; } if (x.mudar(r.lote.mudancas(), 'Caixa de Seleção')) x.cx.avisar(r.texto ? `Caixa de seleção posta. Em ${r.texto === 1 ? 'uma célula' : r.texto + ' células'} já havia texto ou número: a caixinha aparece quando a célula ficar VERDADEIRO ou FALSO.` : 'Clique na caixinha ou aperte espaço para marcar. Delete desmarca; de novo, tira a caixinha.', { ic: 'n:caixaCelula' }); });
+    case 'planilha.limparTudo': case 'planilha.limparComentarios': case 'planilha.limparLinks': case 'planilha.tirarLinks': return x.ed(() => {
+      const q = { 'planilha.limparTudo': ['Limpar tudo', 'Não há nada para limpar nas células escolhidas.'], 'planilha.limparComentarios': ['Limpar comentários', 'As células escolhidas não têm comentário.'], 'planilha.limparLinks': ['Limpar hiperlinks', 'As células escolhidas não têm link.'], 'planilha.tirarLinks': ['Remover hiperlinks', 'As células escolhidas não têm link.'] }[id];
+      const r = id === 'planilha.limparTudo' ? L.limparTudo(x.c, x.abaId, fs()) : id === 'planilha.limparComentarios' ? L.limparComentarios(x.c, x.abaId, fs()) : L.limparLinks(x.c, x.abaId, fs(), id === 'planilha.tirarLinks'); if (!r.n) x.cx.avisar(q[1], { ic: 'info' }); else x.mudar(r.mud, q[0]);
+    });
+    case 'planilha.larguraPadrao': return x.ed(() => x.cx.perguntar({ titulo: 'Largura padrão', campo: 'Largura em pixels, para as colunas que não foram ajustadas', valor: String(largPadrao(x.aba)), confirmar: 'Aplicar', modo: 'numeric', validar: (t) => (/^\d{1,3}$/.test(t.trim()) && +t >= 8 && +t <= 600 ? '' : 'Use um número de 8 a 600.'), aoConfirmar: (t) => { x.mudar({ [`conteudo.abas.${x.abaId}.largP`]: +t }, 'Largura padrão'); } }));
+    case 'formula.calcularPlanilha': { const m = x.motor, tinha = m.pend ? m.pend.size : 0; if (tinha) m.calcularPendentes(x.abaId); else { m.recalcularSujos(m.espalhar(new Set(m.todasFormulas ? [...m.todasFormulas()].filter((f) => f.abaId === x.abaId).map((f) => f.fk) : []))); m.rev = (m.rev || 0) + 1; } x.redesenhar(); x.cx.avisar(`Aba "${x.aba.nome}" calculada.`, { ic: 'atualizar' }); return true; }
+    case 'exibir.foco': x.setPrefs((p) => ({ ...p, foco: p.foco && p.foco !== 'nao' ? 'nao' : p.focoCor || 'amarelo' })); return true;
+    case 'editar.copiarImagem': { const f = normalFaixa(x.faixa), u = x.usado, g = u ? { ...f, l2: f.l2 - f.l1 > 2000 ? Math.max(f.l1, u.lMax) : f.l2, c2: f.c2 - f.c1 > 200 ? Math.max(f.c1, u.cMax) : f.c2 } : f; import('./copiarImagem.js').then((m) => m.copiarComoImagem({ c: x.c, abaId: x.abaId, motor: x.motor, f: g, ...x.grade }, x.cx, `${x.aba.nome} ${textoFaixa(g).replace(':', '-')}`)); return true; }
+    case 'formatar.novoEstilo': return abrir(JanelaNovoEstilo, { e: estiloVisto(x.c, x.aba.cel[textoFaixa({ l1: x.ativa.l, l2: x.ativa.l, c1: x.ativa.c, c2: x.ativa.c })], x.motor, x.abaId, x.ativa.l, x.ativa.c) });
+    default: {
+      if (id.startsWith('formula.opcoesCalculo')) { const man = id.endsWith('|manual') || (!id.includes('|') && !x.c.calcMan); return x.ed(() => { if (!!x.c.calcMan === man) return; if (x.mudar({ 'conteudo.calcMan': man || undefined }, man ? 'Cálculo manual' : 'Cálculo automático')) x.cx.avisar(man ? 'Cálculo manual: as contas esperam o Calcular Agora (F9).' : 'Cálculo automático: a planilha se calcula a cada mudança.', { ic: 'n:opcoesCalculo' }); }); }
+      if (id.startsWith('exibir.foco|')) { const k = id.slice(12); x.setPrefs((p) => ({ ...p, foco: k, ...(k !== 'nao' ? { focoCor: k } : {}) })); return true; }
+      return undefined;
+    }
   }
 }
 /** Dados › Limpar, quando quem escondeu as linhas foi o Filtro Avançado. */

@@ -1,7 +1,7 @@
 /* EFCdocs v0.6.0 — desenho das páginas impressas da planilha.
    paginar() diz quais linhas e colunas vão em cada página; aqui cada página vira uma lista de traços
    (retângulo, linha, texto, imagem) que serve para a prévia (SVG), para Imprimir (SVG) e para o PDF (vetor). */
-import { lugarDaFoto } from './fotoInternet.js';
+import { lugarDaCaixa, svgDaCaixa } from './caixaCelula.js'; import { lugarDaFoto } from './fotoInternet.js';
 import { PX_PT, textoCampos, CM } from './impressao.js'; import { desenharCR, crDaPagina } from './cabecalhoPagina.js'; import { vistaDaImagem } from '../nucleo/figuras.js';
 import { letraCol } from './ref.js';
 import { opsDaBarra } from './regras.js'; import { linhasRico, pedacosRico, tamDoPedaco } from './ricoCelula.js';
@@ -74,7 +74,8 @@ export function desenharPaginas(pg, fonte, { ini = 1, total = pg.paginas.length,
       if (e.bd) bordas.push({ e, x: cx, y: cy, w: cw, h: ch });
       const cantoAqui = !m || (p.lins.includes(m.l1) && p.cols.includes(m.c1));
       if (cantoAqui && fonte.editavel && fonte.editavel(L, C)) campos2.push({ l: L, c: C, x: cx, y: cy, w: cw, h: ch, tam: (e.tam || 11) * esc * FATOR_FONTE, al: cel.al || 'e', qb: !!e.qb, b: !!e.b });
-      if (cantoAqui && cel.t !== '' && cel.t != null) textos.push({ cel, e, x: cx, y: cy, w: cw, h: ch, l, c, m });
+      if (cantoAqui && cel.ck != null) { const q = lugarDaCaixa({ x: cx, y: cy, w: cw, h: ch, tam: (e.tam || 11) * esc * FATOR_FONTE, al: e.al || 'c', av: e.av, pad: 2 * esc, ind: (e.ind || 0) * 6.75 * esc }); if (q.s > 2) ops.push({ k: 'img', x: q.x, y: q.y, w: q.s, h: q.s, svg: svgDaCaixa(cel.ck === 1, corOk(cel.cor) || corOk(e.cor) || '#000000', corOk(e.fundo) || '#ffffff'), clip: { x: cx, y: cy, w: cw, h: ch }, oculto: cel.t || undefined }); } /* v0.6.333: Caixa de Seleção */
+      else if (cantoAqui && cel.t !== '' && cel.t != null) textos.push({ cel, e, x: cx, y: cy, w: cw, h: ch, l, c, m });
     }
     /* v0.6.328 (D-304): o texto que começou na folha da esquerda continua nesta, como no Excel */
     const c0 = p.cols[p.nRepC || 0];

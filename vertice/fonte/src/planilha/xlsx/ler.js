@@ -7,7 +7,7 @@
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
 import { zipDoExcel } from './zipDoExcel.js';
-import { lerExternos, lerIter } from './externosXlsx.js';
+import { lerExternos, lerIter } from './externosXlsx.js'; import { caixasDaPeca } from '../caixaCelula.js';
 import { lerMinis } from '../minigraficos.js'; import { lerFotos, lerFundo } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
 import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
@@ -129,7 +129,8 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   const tema = lerTema(xmlTema);
   /* v0.6.5: fontes do tema (o texto das formas usa "+mn-lt" = a fonte do corpo) */
   const fontesTema = { menor: ((/<a:minorFont>\s*<a:latin typeface="([^"]*)"/.exec(xmlTema || '') || [])[1]) || 'Calibri', maior: ((/<a:majorFont>\s*<a:latin typeface="([^"]*)"/.exec(xmlTema || '') || [])[1]) || 'Calibri Light' };
-  const est = lerEstilos(pEst ? await zip.texto(pEst) : null, tema);
+  const xmlEst = pEst ? await zip.texto(pEst) : null; let pecaCx = null; if (xmlEst && xmlEst.includes('xfComplement')) { const r = [...relsWb.values()].find((q) => /FeaturePropertyBag$/.test(q.tipo || '')); pecaCx = r && r.alvo ? await zip.texto(r.alvo).catch(() => null) : null; } /* v0.6.333 */
+  const est = lerEstilos(xmlEst, tema, caixasDaPeca(pecaCx));
   const digito = larguraDoDigito(est.fonteBase && est.fonteBase.nome, est.fonteBase && est.fonteBase.tam); /* v0.6.328 (D-317) */
   const corDaLetra = (a) => corDe(a, tema); for (const [k, x] of ricos) { const rt = lerRico(x, corDaLetra); if (rt) ricos.set(k, rt); else ricos.delete(k); }
   const pessoas = await lerPessoas(zip, relsWb);
@@ -821,7 +822,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   /* v0.6.5: o tema do arquivo volta igual ao salvar (cores e estilos das formas e dos gráficos do Excel dependem dele) */
   if (xmlTema && xmlTema.length < 120000 && /<(\w+:)?theme\b/.test(xmlTema)) conteudo.temaXml = xmlTema.replace(/^\s*<\?xml[^>]*\?>\s*/, '');
   { const pp = lerPasta(wb); if (pp) { conteudo.protPasta = pp; rel.extras.pastaProtegida = true; } } /* v0.6.240 */
-  if (ext) { conteudo.vinc = ext.vinc; if (Object.keys(ext.fora).length) conteudo.fora = ext.fora; } if (iter) conteudo.iter = iter;
+  if (ext) { conteudo.vinc = ext.vinc; if (Object.keys(ext.fora).length) conteudo.fora = ext.fora; } if (iter) conteudo.iter = iter; if (/<calcPr\b[^>]*calcMode="manual"/.test(wb)) conteudo.calcMan = true; if (est.estCel && est.estCel.length) conteudo.estCel = est.estCel; /* v0.6.333 */
   conteudo.calcExcel = true; // até a primeira mudança, as fórmulas começam com o último valor do Excel (abre rápido)
   /* v0.6.7: abas que eram Painel do EFCdocs voltam como Painel (as formas, gráficos e células feitos para o Excel saem) */
   if (paineisLidos.length) {

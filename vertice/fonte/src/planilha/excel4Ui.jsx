@@ -77,3 +77,25 @@ export function JanelaAnalise({ x, area, f, aoFechar }) {
   );
 }
 void Icone;
+
+/* ---------- Novo Estilo de Célula (v0.6.333) ---------- */
+const PARTES = [['num', 'Número', ['nf']], ['ali', 'Alinhamento', ['al', 'av', 'alx', 'avx', 'ind', 'rot', 'qb', 'enc']], ['fon', 'Fonte', ['fonte', 'tam', 'b', 'i', 'u', 'st', 'cor']], ['bor', 'Borda', ['bd', 'bdc', 'bdcs', 'bdt']], ['pre', 'Preenchimento', ['fundo', 'fx']], ['pro', 'Proteção', ['lib']]];
+const resumo = (k, e) => (k === 'num' ? e.nf || 'Geral' : k === 'ali' ? [{ e: 'à esquerda', c: 'centralizado', d: 'à direita' }[e.al] || 'padrão', e.qb ? 'com quebra' : ''].filter(Boolean).join(', ') : k === 'fon' ? [e.fonte || 'Padrão', (e.tam || 11) + ' pt', e.b ? 'negrito' : '', e.i ? 'itálico' : ''].filter(Boolean).join(', ') : k === 'bor' ? (e.bd && Object.values(e.bd).some(Boolean) ? 'com borda' : 'sem borda') : k === 'pre' ? (e.fundo ? 'com cor' : 'sem cor') : e.lib ? 'liberada' : 'bloqueada');
+export function JanelaNovoEstilo({ x, e, aoFechar }) {
+  const feitos = x.c.estCel || [], [lista, setLista] = useState(feitos), [nome, setNome] = useState(() => { let n = 1; while (feitos.some((q) => q.nome === 'Estilo ' + n)) n++; return 'Estilo ' + n; }), [com, setCom] = useState(() => Object.fromEntries(PARTES.map(([k]) => [k, true])));
+  const t = nome.trim(), igual = lista.some((q) => q.nome.toLowerCase() === t.toLowerCase()), novo = useMemo(() => { const o = {}; for (const [k, , cs] of PARTES) if (com[k]) for (const q of cs) if (e[q] !== undefined) o[q] = e[q]; return o; }, [com, e]);
+  const erro = !t ? 'Dê um nome para o estilo.' : t.length > 60 ? 'Use até 60 letras no nome.' : igual ? 'Já existe um estilo com este nome.' : lista.length >= 60 ? 'Cabem até 60 estilos.' : '';
+  const gravar = (l, rot, aviso) => { if (x.mudar({ 'conteudo.estCel': l.length ? l : undefined }, rot)) x.cx.avisar(aviso, { ic: 'n:novoEstilo' }); aoFechar(); };
+  return (
+    <Janela titulo="Novo Estilo de Célula" icone="n:novoEstilo" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<Rod aoFechar={aoFechar} ok={() => gravar([...lista, { nome: t, e: novo }], 'Novo estilo de célula', `Estilo "${t}" guardado. Ele fica em Página Inicial, Estilos de Célula.`)} pode={!erro} dado="data-ne-ok" rotulo="Criar" />}>
+      <div className="janela-c rg-corpo">
+        <Campo nome="Nome do estilo" v={nome} por={setNome} dado="data-ne-nome" data-foco="" autoFocus maxLength={60} />
+        <div className="x4-amostra" style={{ background: novo.fundo || '#ffffff', color: novo.cor || '#1f1f1f', fontWeight: novo.b ? 700 : 400, fontStyle: novo.i ? 'italic' : 'normal', textDecoration: novo.u ? 'underline' : 'none', fontSize: Math.min(28, novo.tam || 11) + 'pt', textAlign: { c: 'center', d: 'right' }[novo.al] || 'left', border: novo.bd && Object.values(novo.bd).some(Boolean) ? `1px solid ${novo.bdc || '#000000'}` : undefined }} aria-hidden="true">Exemplo 123</div>
+        <section className="rg-cartao"><h4 className="rg-sub">O que o estilo leva da célula escolhida</h4>{PARTES.map(([k, n]) => <label key={k} className="dd-cab x4-parte"><input type="checkbox" data-ne-parte={k} checked={com[k]} onChange={(ev) => setCom((a) => ({ ...a, [k]: ev.target.checked }))} /><span>{n}</span><small>{resumo(k, e)}</small></label>)}</section>
+        {erro && <p className="rg-erro" role="alert">{erro}</p>}
+        {lista.length > 0 && <details className="hp-mais"><summary>{plural(lista.length, 'estilo feito', 'estilos feitos')} nesta planilha</summary>{lista.map((q, i) => <div key={q.nome} className="x4-est"><i style={{ background: q.e.fundo || '#ffffff', color: q.e.cor || '#1f1f1f', fontWeight: q.e.b ? 700 : 400 }}>Aa</i><b>{q.nome}</b><button type="button" className="iconbtn" data-ne-tirar={i} aria-label={`Apagar o estilo ${q.nome}`} title="Apagar" onClick={() => setLista(lista.filter((_, j) => j !== i))}><Icone n="lixeira" /></button></div>)}</details>}
+        {lista.length !== feitos.length && <button type="button" className="btn sm" data-ne-so-apagar onClick={() => gravar(lista, 'Apagar estilos de célula', 'Estilos apagados. As células que já usavam ficam como estão.')}>Só apagar os que tirei da lista</button>}
+      </div>
+    </Janela>
+  );
+}

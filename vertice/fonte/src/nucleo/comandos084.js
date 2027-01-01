@@ -84,6 +84,18 @@ export const COMANDOS_084 = [
   C('dados.relampago', 'Preenchimento Relâmpago', 'n:relampago', { chega: 'v0.6.231', mods: ['planilha'], atalho: 'Ctrl+E', sin: ['flash fill', 'preencher pelo exemplo', 'separar nome', 'juntar colunas', 'ctrl e'] }),
   C('dados.consolidar', 'Consolidar', 'n:consolidar', { chega: 'v0.6.231', mods: ['planilha'], sin: ['juntar abas', 'somar várias abas', 'consolidar planilhas', 'unir dados'] }),
   C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
+  /* v0.6.333 (Excel, parte 4): Caixa de Seleção, Opções de Cálculo, Célula em Foco, Limpar e outros */
+  C('inserir.caixaSelecao', 'Caixa de Seleção', 'n:caixaCelula', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['checkbox', 'caixinha', 'marcar feito', 'lista de verificação', 'checklist', 'tarefa feita'] }),
+  C('formula.opcoesCalculo', 'Opções de Cálculo', 'n:opcoesCalculo', { chega: 'v0.6.333', mods: ['planilha'], sin: ['cálculo manual', 'cálculo automático', 'parar de calcular', 'planilha lenta'] }),
+  C('formula.calcularPlanilha', 'Calcular Planilha', 'n:calcularPlanilha', { chega: 'v0.6.333', mods: ['planilha'], atalho: 'Shift+F9', sin: ['recalcular a aba', 'calcular só esta aba'] }),
+  C('exibir.foco', 'Célula em Foco', 'n:focoCelula', { chega: 'v0.6.333', mods: ['planilha'], sin: ['destacar linha e coluna', 'linha ativa', 'realçar a linha', 'não se perder na planilha'] }),
+  C('editar.copiarImagem', 'Copiar como Imagem', 'n:copiarImagem', { chega: 'v0.6.333', mods: ['planilha'], sin: ['foto da planilha', 'print das células', 'imagem das células', 'mandar no whatsapp'] }),
+  C('formatar.novoEstilo', 'Novo Estilo de Célula', 'n:novoEstilo', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['criar estilo', 'meu estilo de célula', 'guardar a formatação'] }),
+  C('planilha.larguraPadrao', 'Largura Padrão', 'n:larguraPadrao', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['largura de todas as colunas', 'coluna padrão'] }),
+  C('planilha.limparTudo', 'Limpar Tudo', 'n:limparTudo', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['apagar tudo da célula', 'zerar células'] }),
+  C('planilha.limparComentarios', 'Limpar Comentários', 'n:limparComentario', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['apagar comentários', 'tirar anotações'] }),
+  C('planilha.limparLinks', 'Limpar Hiperlinks', 'n:limparLink', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['tirar link e manter a cor'] }),
+  C('planilha.tirarLinks', 'Remover Hiperlinks', 'n:limparLink', { chega: 'v0.6.333', mods: ['planilha'], acao: 'planilha.editar', sin: ['tirar todos os links', 'remover links'] }),
   /* v0.6.331 (Excel, parte 4): Filtro Avançado e Análise de Dados */
   C('dados.avancado', 'Filtro Avançado', 'n:filtroAvancado', { chega: 'v0.6.331', mods: ['planilha'], acao: 'planilha.editar', sin: ['filtro avançado', 'critérios', 'copiar filtrado', 'registros exclusivos', 'sem repetir', 'advanced filter'] }),
   C('dados.analise', 'Análise de Dados', 'n:analiseDados', { chega: 'v0.6.331', mods: ['planilha'], acao: 'planilha.editar', sin: ['anova', 'regressão', 'correlação', 'covariância', 'teste t', 'teste f', 'teste z', 'histograma', 'média móvel', 'ferramentas de análise', 'toolpak', 'estatística'] }),

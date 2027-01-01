@@ -19,7 +19,7 @@ import { devolver } from './devolver.js';
 import { gravarSegsNovas } from './segNovasXlsx.js'; import { gravarTempos } from './tempoXlsx.js'; /* v0.6.233 */
 const soParte = (l) => `${l.length === 1 ? `Os botões "${l[0]}" vão` : `${l.length} grupos de botões vão`} para o Excel ligados só à primeira tabela dinâmica: as outras agrupam os campos de outro jeito, e o Excel não aceita.`; /* v0.6.234 */ /* v0.6.44 (S3) */
 import { escapar, XML_CAB } from './xml.js'; import { rtDe, xmlRico } from '../ricoCelula.js';
-import { gravarEstilos } from './estilos.js';
+import { gravarEstilos } from './estilos.js'; import { PECA_CAIXA } from '../caixaCelula.js';
 import { colunasXml } from './colunasXlsx.js'; import { larguraDoDigito, larguraDoPx } from './larguraDigito.js';
 import { nivelMax } from '../contorno.js';
 import { extrasDaColuna, comOrdenacao } from './tabelasXlsx.js';
@@ -158,7 +158,7 @@ function formaDaFormula(f) { const q = f.length < 4000 && moldeDe(f); if (!q) re
  */
 
 export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo = '', original = null, ceder = null, vista: vistas = null /* v0.6.302: { abas: { id: vistaXl }, ativa } da tela */ } = {}) {
-  let m = motor || new Motor(conteudo);
+  let m = motor || new Motor(conteudo); if (m.pend && m.pend.size) m.calcularPendentes(); /* v0.6.333: no cálculo manual, calcula antes de salvar, como o Excel */
   /* v0.6.7: abas Painel viram abas comuns com gráficos, formas e células (e o painel vai junto no extLst) */
   const pd = prepararDinamicas(conteudo, m, !!original); /* v0.6.227: as tabelas dinâmicas do app, com os dados de agora */
   if (pd.outros) m = new Motor(pd.c); /* o resumo mudou ao ser refeito: fórmulas e gráficos leem os números novos */
@@ -446,14 +446,14 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     abas.map((a, i) => `<sheet name="${escapar(a.nome, true)}" sheetId="${i + 1}"${a.oculta === 'muito' ? ' state="veryHidden"' : a.oculta ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('') +
     '</sheets>' + ex.wb +
     (nomes.length || nomesImp.length || nomesCx.length ? `<definedNames>${nomesCx.map((n) => `<definedName name="${n.n}" hidden="1">${escapar(n.ref)}</definedName>`).join('')}${nomesImp.map((n) => `<definedName name="${n.nome}" localSheetId="${n.ia}"${n.oculto ? ' hidden="1"' : ''}>${escapar(n.ref)}</definedName>`).join('')}${nomes.map((n) => { const li = n.loc ? c.ordem.indexOf(n.loc) : -1; return `<definedName name="${escapar(n.n, true)}"${li >= 0 ? ` localSheetId="${li}"` : ''}>${escapar(porPrefixos(n.ref))}</definedName>`; }).join('')}</definedNames>` : '') +
-    `<calcPr calcId="191029"${iterNoXml(c.iter)} fullCalcOnLoad="1"/></workbook>`;
-  const nA = abas.length;
+    `<calcPr calcId="191029"${c.calcMan ? ' calcMode="manual"' : ''}${iterNoXml(c.iter)} fullCalcOnLoad="1"/></workbook>`;
+  const nA = abas.length, comCx = (c.estilos || []).some((e) => e && e.ck); /* v0.6.333: Caixa de Seleção */
   const relsWb = `${XML_CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
     abas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
     `<Relationship Id="rId${nA + 1}" Type="${REL}styles" Target="styles.xml"/>` +
     `<Relationship Id="rId${nA + 2}" Type="${REL}sharedStrings" Target="sharedStrings.xml"/>` +
     (fotos.tem ? fotos.tiposRel() : '') + (usaMatriz || fotos.tem ? `<Relationship Id="rId${nA + 3}" Type="${REL}sheetMetadata" Target="metadata.xml"/>` : '') +
-    `<Relationship Id="rId${nA + 4}" Type="${REL}theme" Target="theme/theme1.xml"/>` + ex.rels +
+    `<Relationship Id="rId${nA + 4}" Type="${REL}theme" Target="theme/theme1.xml"/>` + (comCx ? `<Relationship Id="rId${nA + 5}" Type="${PECA_CAIXA.rel}" Target="${PECA_CAIXA.alvo}"/>` : '') + ex.rels +
     '</Relationships>';
   const sst = `${XML_CAB}<sst xmlns="${NS}" count="${textos.length}" uniqueCount="${textos.length}">` +
     textos.map((t) => t.x ? `<si>${t.x}</si>` : `<si><t${/^\s|\s$|\n/.test(t) ? ' xml:space="preserve"' : ''}>${escapar(t)}</t></si>`).join('') + '</sst>';
@@ -478,7 +478,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     notas.map((n) => `<Override PartName="/xl/comments${n.ia + 1}.xml" ContentType="${CT}comments+xml"/>`).join('') +
     desenhos.map((d) => `<Override PartName="/xl/drawings/drawing${d.ia + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>` + d.charts.map((ch) => (ch.cx ? `<Override PartName="/xl/charts/chartEx${ch.n}.xml" ContentType="${CT_CX}"/>` + (ch.estilo ? `<Override PartName="/xl/charts/styleEx${ch.n}.xml" ContentType="${CT_ESTILO}"/>` : '') + (ch.cores ? `<Override PartName="/xl/charts/colorsEx${ch.n}.xml" ContentType="${CT_CORES}"/>` : '') : `<Override PartName="/xl/charts/chart${ch.n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`) + (ch.us ? `<Override PartName="/xl/drawings/drawingGr${ch.n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chartshapes+xml"/>` : '')).join('')).join('') +
     tabelasG.map((t) => `<Override PartName="/xl/tables/table${t.n}.xml" ContentType="${CT}table+xml"/>`).join('') +
-    ex.tipos + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+    (comCx ? `<Override PartName="/${PECA_CAIXA.nome}" ContentType="${PECA_CAIXA.tipo}"/>` : '') + ex.tipos + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
     '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>';
   const relsRaiz = `${XML_CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
     `<Relationship Id="rId1" Type="${REL}officeDocument" Target="xl/workbook.xml"/>` +
@@ -492,9 +492,9 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     { nome: 'docProps/app.xml', dados: app },
     { nome: 'xl/workbook.xml', dados: wb },
     { nome: 'xl/_rels/workbook.xml.rels', dados: relsWb },
-    { nome: 'xl/styles.xml', dados: gravarEstilos(c.estilos || [{}], c.fonteBase || 'Calibri', dxfs, c.tamBase || 11, Object.fromEntries(Object.values(c.tabelas || {}).filter((t) => t.est && t.est.proprio && !t.est.sem).map((t) => [t.est.nome, t.est.proprio]))) }, // v0.6.58 (D-17)
+    { nome: 'xl/styles.xml', dados: gravarEstilos(c.estilos || [{}], c.fonteBase || 'Calibri', dxfs, c.tamBase || 11, Object.fromEntries(Object.values(c.tabelas || {}).filter((t) => t.est && t.est.proprio && !t.est.sem).map((t) => [t.est.nome, t.est.proprio])), c.estCel) }, // v0.6.58 (D-17)
     { nome: 'xl/theme/theme1.xml', dados: XML_CAB + temaSemFigura(typeof c.temaXml === 'string' && c.temaXml ? c.temaXml : TEMA_XML) }, // v0.6.5
-    { nome: 'xl/sharedStrings.xml', dados: sst },
+    { nome: 'xl/sharedStrings.xml', dados: sst }, ...(comCx ? [{ nome: PECA_CAIXA.nome, dados: PECA_CAIXA.dados }] : []),
     ...(usaMatriz || fotos.tem ? [{ nome: 'xl/metadata.xml', dados: metadata }] : []), ...(fotos.tem ? fotos.arquivos() : []),
     ...partes, ...ex.partes,
     ...notas.flatMap((n) => [

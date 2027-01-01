@@ -7,7 +7,7 @@ import { geralQueCabe, formatar } from './formato.js';
 import { paraMostrar } from './formula.js'; /* v0.6.196: Mostrar Fórmulas */
 import { estiloDe, mescladas, mesclaEm, celOuHerdada } from './modelo.js';
 import { faixasDosFiltros } from './filtrosTabela.js'; /* v0.6.40 (T2): o da aba e os das tabelas */
-import { ehErro } from './valores.js'; import { linhasRico, pedacosRico, rtDe, tamDoPedaco } from './ricoCelula.js';
+import { ehErro } from './valores.js'; import { desenharCaixa, lugarDaCaixa } from './caixaCelula.js'; import { desenharFoco } from './focoCelula.js'; import { linhasRico, pedacosRico, rtDe, tamDoPedaco } from './ricoCelula.js';
 import { estiloCondicional, estiloComRegras, barraDeDados, temBarras, corClaraDaBarra, iconeCondicional, temIcones } from './regras.js'; import { desenharIcone } from './escalasIcones.js'; import { dadosDoMini, desenharMini, temMini } from './minigraficos.js'; import { temFoto, desenharFoto, pintarFundo } from './fotoCelula.js'; /* v0.6.176 */
 import { estiloDeTabelaEm, juntarComTabela, tabelasVivasDaAba } from './tabelaEstilo.js'; import { faixasFiltradas } from './linhasFiltradas.js';
 import { margemDe, contornoEm, desenharContorno, passoDoAparelho } from './contorno.js'; /* v0.6.37 */
@@ -25,6 +25,12 @@ export function estiloVisto(c, cel, motor, abaId, l, col) {
 
 export const CAB_W = 30, CAB_H = 24; // cabeçalhos (a 100%); v0.6.9.1: a coluna dos números era de 46 px e roubava espaço
 const PAD = 4;
+/** v0.6.333: o ponto (px da tela) caiu na caixinha da célula? folga = quanto em volta também vale */
+export function naCaixa(p, l, k, x, y, folga) {
+  const { G, c, motor, abaId, mesclas } = p, aba = c.abas[abaId], e = estiloVisto(c, aba.cel[chave(l, k)], motor, abaId, l, k), m = mesclas && mesclaEm(mesclas, l, k), z = G.z, x0 = G.xDe(m ? m.c1 : k), y0 = G.yDe(m ? m.l1 : l);
+  const q = lugarDaCaixa({ x: x0, y: y0, w: G.xFim(m ? m.c2 : k) - x0, h: G.yFim(m ? m.l2 : l) - y0, tam: pxDaFonte(e.tam || FONTE_PADRAO) * z, al: e.al || 'c', av: e.av, pad: PAD * z, ind: (e.ind || 0) * 9 * z });
+  return x >= q.x - folga && x <= q.x + q.s + folga && y >= q.y - folga && y <= q.y + q.s + folga;
+}
 
 /** Geometria da tela: posições das linhas/colunas considerando zoom, rolagem e painéis congelados. */
 /** v0.6.27: rolagem (px na tela) que deixa a linha ou coluna inteira logo depois da parte congelada n0 (a mais perto). */
@@ -164,7 +170,7 @@ export function textoCelula(motor, c, abaId, l, col) {
   const r = formatar(v, e.nf);
   let al = e.al;
   if (!al) al = typeof v === 'number' ? 'd' : typeof v === 'boolean' || ehErro(v) ? 'c' : 'e';
-  const rt = cel && cel.rt && rtDe(cel); return { ...r, v, e, al, cel, ...(rt && r.t === cel.v ? { rt } : {}) }; /* v0.6.310: pedaços com outra letra */
+  const rt = cel && cel.rt && rtDe(cel); return { ...r, v, e, al, cel, ...(e.ck && (typeof v === 'boolean' || v == null) ? { ck: v === true ? 1 : v === false ? 0 : -1 } : {}), ...(rt && r.t === cel.v ? { rt } : {}) }; /* v0.6.310: pedaços com outra letra */
 }
 
 /**
@@ -215,6 +221,7 @@ export function desenhar(p) {
     desenharCelulas(p, q.L, q.C, mesc, q.reg);
     if (p.quebras) desenharQuebras(p);
     if (p.circulos && p.circulos.length) desenharCirculos(p, q);
+    if (p.foco && sel && !p.escondeSel) desenharFoco(ctx, G, q, sel.ativaArea || (p.mesclas && mesclaEm(p.mesclas, sel.ativa.l, sel.ativa.c)) || { l1: sel.ativa.l, c1: sel.ativa.c, l2: sel.ativa.l, c2: sel.ativa.c }, p.foco); /* v0.6.333 */
     desenharSelecao(p, q);
     if (p.setas && p.setas.length) desenharSetas(p);
     ctx.restore();
@@ -430,7 +437,7 @@ function desenharCelulas(p, [la, lb], [ca, cb], mesc, reg = null) {
       /* v0.6.196 (R51): Mostrar Fórmulas (Ctrl+'), como no Excel: a célula com fórmula mostra a fórmula, à esquerda */
       if (aba.verF && cel && cel.f != null) { let f; try { f = '=' + paraMostrar(cel.f); } catch { f = '=' + cel.f; } tx = { ...tx, t: f, al: 'e', num: false, cor: null }; }
       else if (motor.comFoto && (!cel || cel.f != null)) { const f = fotoDaCelula(motor, abaId, cl, cc), R = f && (m ? retMescla(G, m, reg) : { x: G.xDe(cc), y: G.yDe(cl), w: w0, h }); if (R && desenharFotoWeb(ctx, f, R.x, R.y, R.w, R.h, z)) continue; } /* v0.6.246: IMAGEM */
-      if (tx.t === '') continue;
+      if (tx.t === '' && tx.ck == null) continue;
       if (comBarras && typeof tx.v === 'number') { const bar = barraDeDados(motor, c, abaId, cl, cc); if (bar && bar.semValor) continue; }
       if (comIcones && typeof tx.v === 'number') { const ic = iconeCondicional(motor, c, abaId, cl, cc); if (ic && ic.semValor) continue; }
       let x = G.xDe(cc), yy = G.yDe(cl), w = w0, hh = h;
@@ -520,6 +527,7 @@ function desenharBarra(ctx, bar, x, y, w, h, z, dpr) {
 function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   const { ctx, G, cores, familia, c, motor, abaId } = p;
   const { z } = G;
+  const comCaixa = tx.ck != null && !(aba.verF && tx.cel && tx.cel.f != null); /* v0.6.333: Caixa de Seleção */
   const dpr = p.dpr || 1;
   const snap = (v) => Math.round(v * dpr) / dpr; // v0.6.4: letra no pixel da tela, sem borrar no zoom
   const e = tx.e;
@@ -531,6 +539,7 @@ function desenharTexto(p, tx, x, y, w, h, l, col, aba, mesc) {
   else if (e.fundo && e.fundo.startsWith('#')) { try { cor = luz(rgb(e.fundo)) > 0.35 ? '#1f1f1f' : '#ffffff'; } catch { /* cor inválida */ } }
   ctx.fillStyle = cor;
   const tam = pxDaFonte(e.tam || FONTE_PADRAO) * z;
+  if (comCaixa) { desenharCaixa(ctx, lugarDaCaixa({ x, y, w, h, tam, al: e.al || 'c', av: e.av, pad: PAD * z, ind: (e.ind || 0) * 9 * z }), tx.ck === 1, cor, fundo.startsWith('#') ? fundo : cores.fundoHex, tx.ck < 0); return; }
   const pad = PAD * z, recQ = e.ind > 0 && tx.al !== 'c' ? Math.min(250, e.ind) * 9 * z : 0; /* v0.6.328 (D-313): o recuo também no texto com quebra */
   let texto = tx.t;
   /* v0.6.310: parte do texto com outra letra: cada pedaço com a fonte e a cor dele (no texto girado vale a letra da célula) */
