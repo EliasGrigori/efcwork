@@ -2,7 +2,7 @@
    pelas definições do ECMA em formasPresets.js, que carrega só quando o documento tem forma), o preenchimento e o contorno
    (do spPr ou do estilo wps:style, com as cores do tema do Office), as setas das linhas e o texto de dentro (wps:txbx). */
 import { elementoXml, textoDaCaixaXml, semTextoDasCaixas } from './figura.js';
-import { caminhosLivres } from './formaLivre.js'; /* v0.6.256 */
+import { parteDe } from '../nucleo/corDrawing.js'; import { caminhosLivres } from './formaLivre.js'; /* v0.6.256 */
 import { caminhosDaForma, corDoCaminho } from './formasGeo.js';
 import { lerGradiente, lerEfeitos, efeitosAtuais } from './efeitosForma.js';
 import { svgWarp } from './wordArtWarp.js'; /* v0.6.167 (0.8.0c): WordArt transformado */
@@ -30,7 +30,7 @@ export function corDML(xml) {
   const val = (/\bval="([^"]+)"/.exec(at) || [])[1] || '';
   let hex = m[1] === 'srgbClr' ? val : m[1] === 'schemeClr' ? TEMA[APELIDO[val] || val] || '000000' : m[1] === 'sysClr' ? (/lastClr="([0-9A-Fa-f]{6})"/.exec(at) || [])[1] || '000000' : { white: 'FFFFFF', black: '000000', red: 'FF0000', blue: '0000FF', green: '008000', yellow: 'FFFF00', gray: '808080' }[val] || '000000';
   let [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const n = (k) => { const x = new RegExp(`<a:${k} val="(-?\\d+)"`).exec(mods); return x ? Number(x[1]) / 100000 : null; };
+  const n = (k) => { const x = new RegExp(`<a:${k} val="(-?[\\d.]+%?)"`).exec(mods); return x ? parteDe(x[1]) : null; }; /* v0.6.318 (D-245) */
   const sh = n('shade'), ti = n('tint'), lm = n('lumMod'), lo = n('lumOff'), al = n('alpha');
   if (sh != null) [r, g, b] = [r, g, b].map((x) => Math.round(x * sh));
   if (ti != null) [r, g, b] = [r, g, b].map((x) => Math.round(255 - (255 - x) * ti));

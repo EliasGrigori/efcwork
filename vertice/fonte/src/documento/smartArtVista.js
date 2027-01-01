@@ -4,7 +4,7 @@
 import { NodeSelection } from 'prosemirror-state';
 import { registrarSmartArt } from './desenhoDoc.js';
 import { carregarFormas, formasProntas } from './formasDoc.js';
-import { caminhosDaForma } from './formasGeo.js';
+import { caminhosDaForma } from './formasGeo.js'; import { caminhosLivres } from './formaLivre.js';
 import * as D from './smartArtDoc.js';
 import { LAYOUTS, nosIniciais } from './smartArtLayouts.js';
 
@@ -27,10 +27,13 @@ export function elementoDesenho(doc, desenho, w, h, vazios = new Set()) {
     if (f.modelId) caixa.setAttribute('data-model', f.modelId);
     caixa.style.cssText = `position:absolute;left:${(f.x * kx).toFixed(2)}pt;top:${(f.y * ky).toFixed(2)}pt;width:${fw.toFixed(2)}pt;height:${fh.toFixed(2)}pt;${f.rot ? `transform:rotate(${f.rot}deg);` : ''}`;
     let caminhos = null, txt = { l: 0, t: 0, r: fw, b: fh };
-    if (f.cam) { let p = ''; for (const [mv, x, y] of f.cam) p += `${mv ? 'M' : 'L'}${(x * kx).toFixed(2)} ${(y * ky).toFixed(2)}`; caminhos = [{ d: p + (f.camFecha ? 'Z' : ''), fill: f.camFecha ? 'norm' : 'none', stroke: true }]; }
+    const livre = f.livre && caminhosLivres(f.livre, fw, fh);
+    if (livre) caminhos = livre;
+    else if (f.cam) { let p = ''; for (const [mv, x, y] of f.cam) p += `${mv ? 'M' : 'L'}${(x * kx).toFixed(2)} ${(y * ky).toFixed(2)}`; caminhos = [{ d: p + (f.camFecha ? 'Z' : ''), fill: f.camFecha ? 'norm' : 'none', stroke: true }]; }
     else if (f.prst && P[f.prst]) { const r = caminhosDaForma(P[f.prst], fw, fh, f.adj || {}); caminhos = r.caminhos; txt = r.texto; }
     else if (f.prst === 'ellipse') caminhos = [{ d: `M0 ${fh / 2}A${fw / 2} ${fh / 2} 0 1 1 ${fw} ${fh / 2}A${fw / 2} ${fh / 2} 0 1 1 0 ${fh / 2}Z`, fill: 'norm', stroke: true }];
     else caminhos = [{ d: `M0 0H${fw}V${fh}H0Z`, fill: 'norm', stroke: true }];
+    if (f.lugar) { const [a, b, c, e] = f.lugar.cx; txt = { l: a * fw, t: b * fh, r: (a + c) * fw, b: (b + e) * fh }; }
     const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${Math.max(0.1, fw)} ${Math.max(0.1, fh)}`);
     svg.setAttribute('preserveAspectRatio', 'none');
@@ -43,7 +46,7 @@ export function elementoDesenho(doc, desenho, w, h, vazios = new Set()) {
       const t = doc.createElement('div');
       t.className = 'dc-sa-texto';
       const [il, it, ir, ib] = f.ins.map((x) => x * kf);
-      t.style.cssText = `position:absolute;left:${txt.l + il}pt;top:${txt.t + it}pt;width:${Math.max(4, txt.r - txt.l - il - ir)}pt;height:${Math.max(4, txt.b - txt.t - it - ib)}pt;display:flex;flex-direction:column;justify-content:${{ ctr: 'center', b: 'flex-end' }[f.ancora] || 'flex-start'};overflow:visible;font-family:Calibri,Carlito,'Segoe UI',sans-serif;line-height:1.08;overflow-wrap:normal;word-break:normal`;
+      t.style.cssText = `position:absolute;${f.lugar && f.lugar.rot ? `transform:rotate(${f.lugar.rot}deg);` : ''}left:${txt.l + il}pt;top:${txt.t + it}pt;width:${Math.max(4, txt.r - txt.l - il - ir)}pt;height:${Math.max(4, txt.b - txt.t - it - ib)}pt;display:flex;flex-direction:column;justify-content:${{ ctr: 'center', b: 'flex-end' }[f.ancora] || 'flex-start'};overflow:visible;font-family:Calibri,Carlito,'Segoe UI',sans-serif;line-height:1.08;overflow-wrap:normal;word-break:normal`;
       if (!temTexto) {
         const p0 = f.paragrafos[0], ph = doc.createElement('div');
         ph.className = 'dc-sa-ph'; ph.textContent = '[Texto]';

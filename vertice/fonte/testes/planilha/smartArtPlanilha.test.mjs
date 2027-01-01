@@ -1,0 +1,22 @@
+/* v0.6.318: o SmartArt do Excel aparece na tela como grupo de formas e volta como SmartArt ao salvar. Dados inventados. */
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { lerXlsx } from '../../src/planilha/xlsx/ler.js'; import { gravarXlsx } from '../../src/planilha/xlsx/gravar.js'; import { lerZip } from '../../src/planilha/xlsx/zip.js'; import { Motor } from '../../src/planilha/motor.js'; import { normalizarPlanilha } from '../../src/planilha/modelo.js'; import { svgDaForma } from '../../src/planilha/formas.js';
+import { comDesvio, lugarDoTexto, parteDe } from '../../src/nucleo/corDrawing.js'; import { lerDesenho } from '../../src/documento/smartArtDoc.js';
+const B = new Uint8Array(readFileSync(new URL('../amostras/amostra-smartart.xlsx', import.meta.url))), abre = async (b = B) => { const r = await lerXlsx(b); return { c: normalizarPlanilha(r.conteudo), r }; }, salva = async (c, original) => { const g = await gravarXlsx(c, new Motor(c), original ? { original } : {}), z = lerZip(g.bytes); return { g, z, d: await z.texto('xl/drawings/drawing1.xml') }; };
+test('aparece: as quatro figuras, com os textos, os marcadores e o que veio sem o desenho pronto', async () => {
+  const { c } = await abre(), a = c.abas[c.ordem[0]], o = a.objs; assert.deepEqual(o.map((x) => x.nome), ['Etapas da colheita', 'Equipe', 'Cuidados', 'Ciclo']); assert.equal(a.sas.length, 4); const s = o.map((x) => svgDaForma(x)); for (const t of ['Colher', 'Enviar']) assert.match(s[0], new RegExp(t)); assert.match(s[1], /Gerente/); assert.match(s[2], />•</); assert.match(s[3], /Planejar/);
+});
+test('salvar sem mexer volta o SmartArt de verdade; mudar de lugar leva ele junto; apagar não deixa voltar', async () => {
+  const { c } = await abre(), a = c.abas[c.ordem[0]]; let x = await salva(c, B); assert.equal((x.d.match(/<dgm:relIds\b/g) || []).length, 4); assert.doesNotMatch(x.d, /grpSp|efcsa/); assert.ok(await x.z.texto('xl/diagrams/data1.xml')); const de = await abre(x.g.bytes); assert.equal(de.c.abas[de.c.ordem[0]].objs.length, 4);
+  a.objs[0] = { ...a.objs[0], l: 30, c: 3 }; x = await salva(c, B); assert.match(x.d, /<xdr:col>3<\/xdr:col><xdr:colOff>\d+<\/xdr:colOff><xdr:row>30<\/xdr:row>/); assert.equal((x.d.match(/<dgm:relIds\b/g) || []).length, 4); assert.ok(x.d.indexOf('Etapas da colheita') < x.d.indexOf('Equipe'), 'a ordem fica');
+  a.objs.splice(1, 1); x = await salva(c, B); assert.equal((x.d.match(/<dgm:relIds\b/g) || []).length, 3); assert.doesNotMatch(x.d, /Equipe/);
+  a.objs = []; const s = await gravarXlsx(c, new Motor(c), { original: B }), z = lerZip(s.bytes), d = await z.texto('xl/drawings/drawing1.xml'); assert.doesNotMatch(d || '', /relIds/);
+});
+test('mexido ou sem o arquivo de antes, vai como grupo de formas, sem marca', async () => {
+  const { c } = await abre(), a = c.abas[c.ordem[0]]; let x = await salva(c); assert.equal((x.d.match(/<xdr:grpSp>/g) || []).length, 4); assert.doesNotMatch(x.d, /efcsa|relIds/);
+  const o = a.objs[0], p = o.partes.map((q, k) => (k ? q : { ...q, preench: { t: 'solido', cor: '#123456' } })); a.objs[0] = { ...o, partes: p }; x = await salva(c, B); assert.equal((x.d.match(/<dgm:relIds\b/g) || []).length, 3); assert.match(x.d, /123456/i); assert.ok(x.g.avisos.some((t) => /SmartArt "Etapas da colheita" foi mudado aqui/.test(t)));
+});
+test('contas: porcentagem do formato estrito, giro da cor e lugar do texto na forma virada', () => {
+  assert.equal(parteDe('60%'), 0.6); assert.equal(parteDe('60000'), 0.6); assert.equal(parteDe(undefined), 0); assert.deepEqual(comDesvio([255, 0, 0], 120 * 60000, 0).map(Math.round), [0, 255, 0]); assert.deepEqual(comDesvio([10, 20, 30], 0, 0), [10, 20, 30]);
+  const q = lugarDoTexto({ x: -190872, y: 193175, w: 1272484, h: 890739, rot: 90 }, { x: 1, y: 447672, w: 890739, h: 381745, rot: -90 }); assert.equal(q.rot, -90); assert.ok(Math.abs(q.cx[0] + q.cx[2] / 2 - 0.5) < 0.001 && Math.abs(q.cx[1] + q.cx[3] / 2 - 0.5) < 0.001);
+  const d = lerDesenho('<dsp:sp modelId="{1}"><dsp:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="127000" cy="254000"/></a:xfrm><a:custGeom><a:pathLst><a:path><a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="127000" y="254000"/></a:lnTo></a:path></a:pathLst></a:custGeom><a:noFill/></dsp:spPr></dsp:sp>'); assert.deepEqual(d.formas[0].cam[1], [false, 10, 20], 'a linha do organograma fica do tamanho da forma');
+});

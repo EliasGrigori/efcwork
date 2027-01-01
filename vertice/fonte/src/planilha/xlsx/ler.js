@@ -601,7 +601,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
         /* v0.6.5: formas e grupos (painéis, setas, botões com link, caixas de texto) */
         if (o.tipo === 'forma') {
           const f = { ...o, id: idObjeto() };
-          (aba.objs || (aba.objs = [])).push(f); formasLidas.push(f);
+          (aba.objs || (aba.objs = [])).push(f); formasLidas.push(f); if (f.sa) (aba.sas || (aba.sas = [])).push(f.sa); /* v0.6.318: os SmartArts que aparecem (apagado aqui, não volta) */
           rel.extras.formas = (rel.extras.formas || 0) + 1;
           imgLidas += f.partes.filter((p) => p.g === 'img').length;
           continue;

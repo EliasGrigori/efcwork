@@ -2,6 +2,7 @@
    word/diagrams/dataN.xml (os textos e quem é filho de quem), layoutN.xml, quickStyleN.xml, colorsN.xml (o Word reconhece
    pelo uniqueId) e drawingN.xml (o desenho pronto, com cada forma no lugar: é dele que a tela desenha, e o que faz o SmartArt
    abrir igual mesmo onde não é reconhecido). Também lê o SmartArt que veio do Word (dados e desenho). Sem DOM. */
+import { caixaDoXfrm, comDesvio, lugarDoTexto, parteDe } from '../nucleo/corDrawing.js';
 import { LAYOUTS, CORES, layoutPorUnique, coresPorUnique, formasDoLayout, TEMA_OFFICE } from './smartArtLayouts.js';
 
 export const NS = { dgm: 'http://schemas.openxmlformats.org/drawingml/2006/diagram', a: 'http://schemas.openxmlformats.org/drawingml/2006/main', r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', dsp: 'http://schemas.microsoft.com/office/drawing/2008/diagram' };
@@ -132,10 +133,11 @@ function cor(xml, tema) {
   const v = at(m[2], 'val') || '', mods = m[4] || '';
   let hex = m[1] === 'srgbClr' ? v : m[1] === 'schemeClr' ? COR_TEMA(v, tema) : m[1] === 'sysClr' ? at(m[2], 'lastClr') || '000000' : { white: 'FFFFFF', black: '000000' }[v] || '000000';
   let rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const n = (k) => { const x = new RegExp(`<a:${k} val="(-?\\d+)"`).exec(mods); return x ? Number(x[1]) / 100000 : null; };
+  const n = (k) => { const x = new RegExp(`<a:${k} val="(-?[\\d.]+%?)"`).exec(mods); return x ? parteDe(x[1]) : null; };
   const ti = n('tint'), sh = n('shade'), lm = n('lumMod'), lo = n('lumOff'), al = n('alpha');
   if (ti != null) rgb = rgb.map((x) => Math.round(255 - (255 - x) * ti));
   if (sh != null) rgb = rgb.map((x) => Math.round(x * sh));
+  { const h = Number((/<a:hueOff val="(-?\d+)"/.exec(mods) || [])[1] || 0), s = n('satOff'); if (h || s) rgb = comDesvio(rgb, h, s).map((x) => Math.round(x)); } /* v0.6.318: as cores que mudam aos poucos */
   if (lm != null || lo != null) rgb = rgb.map((x) => Math.max(0, Math.min(255, Math.round(x * (lm == null ? 1 : lm) + 255 * (lo || 0)))));
   return { hex: rgb.map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase(), alfa: al == null ? 1 : al };
 }
@@ -151,9 +153,10 @@ export function lerDesenho(xml, tema = TEMA_OFFICE) {
     f.prst = (/<a:prstGeom prst="(\w+)"/.exec(spPr) || [])[1] || null;
     const adj = /<a:gd name="(adj\d*)" fmla="val (-?\d+)"/g; f.adj = {}; for (const a of spPr.matchAll(adj)) f.adj[a[1]] = Number(a[2]);
     if (/<a:custGeom\b/.test(spPr)) {
-      const p = /<a:path\b([^>]*)>([\s\S]*?)<\/a:path>/.exec(spPr), pw = p ? Number(at(p[1], 'w')) || 1 : 1, ph = p ? Number(at(p[1], 'h')) || 1 : 1;
+      const p = /<a:path\b([^>]*)>([\s\S]*?)<\/a:path>/.exec(spPr), pw = p ? Number(at(p[1], 'w')) || f.w * EMU || 1 : 1, ph = p ? Number(at(p[1], 'h')) || f.h * EMU || 1 : 1; /* v0.6.318 (D-244): o caminho sem medida usa a da forma (as linhas do organograma do Word sumiam) */
       f.cam = p ? [...p[2].matchAll(/<a:(moveTo|lnTo)><a:pt x="(-?\d+)" y="(-?\d+)"\/><\/a:\1>/g)].map((q) => [q[1] === 'moveTo', (Number(q[2]) / pw) * f.w, (Number(q[3]) / ph) * f.h]) : [];
       f.camFecha = p ? /<a:close\/>/.test(p[2]) : false;
+      if (p && /<a:(?:cubicBezTo|quadBezTo|arcTo)\b/.test(spPr)) f.livre = spPr.replace(/<a:path\b(?![^>]*\sw=)/g, `<a:path w="${Math.round(f.w * EMU)}" h="${Math.round(f.h * EMU)}"`); /* v0.6.318: as curvas também */
     }
     const semLn = spPr.replace(/<a:ln\b[^>]*?(?:\/>|>[\s\S]*?<\/a:ln>)/, '');
     const est = (/<dsp:style>([\s\S]*?)<\/dsp:style>/.exec(s) || ['', ''])[1];
@@ -167,6 +170,7 @@ export function lerDesenho(xml, tema = TEMA_OFFICE) {
     else { const lr = /<a:lnRef idx="(\d+)">([\s\S]*?)<\/a:lnRef>/.exec(est); f.linha = lr && lr[1] !== '0' ? cor(lr[2], tema) : null; }
     f.lw = ln && at(ln, 'w') ? Number(at(ln, 'w')) / EMU : 1;
     const tx = (/<dsp:txBody>([\s\S]*?)<\/dsp:txBody>/.exec(s) || ['', ''])[1], body = (/<a:bodyPr\b[^>]*>/.exec(tx) || [''])[0];
+    { const q = lugarDoTexto(caixaDoXfrm(spPr), caixaDoXfrm((/<dsp:txXfrm\b[\s\S]*?<\/dsp:txXfrm>/.exec(s) || [''])[0])); if (q) f.lugar = q; } /* v0.6.318 (D-246): o texto fica onde o Word pôs (antes, no meio da forma, e de cabeça para baixo na forma virada) */
     f.ancora = at(body, 'anchor') || 't';
     f.ins = ['lIns', 'tIns', 'rIns', 'bIns'].map((k) => (at(body, k) != null ? Number(at(body, k)) / EMU : k[0] === 'l' || k[0] === 'r' ? 7.2 : 3.6));
     const corFonte = cor((/<a:fontRef\b[\s\S]*?<\/a:fontRef>/.exec(est) || [''])[0], tema);

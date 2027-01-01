@@ -309,7 +309,8 @@ export function arrumarTexto(texto, largura, valorLigado = null) {
       }
     }
     let linha = { pedacos: [], larg: 0, maior: tamP * PT_PX };
-    const fechar = () => { out.push({ al: p.al || 'l', ...linha }); linha = { pedacos: [], larg: 0, maior: tamP * PT_PX }; };
+    let prim = true; const rec = p.mar && valorLigado == null ? p.rec || 12 : 0, larguraT = largura; if (rec) largura = Math.max(10, larguraT - rec); /* v0.6.318: o marcador (•) e o recuo do parágrafo */
+    const fechar = () => { out.push({ al: p.al || 'l', ...(rec ? { rec, ...(prim && runs.length ? { mar: p.mar, marTam: tamP * PT_PX, marRun: runs[0] } : {}) } : {}), ...linha }); prim = false; linha = { pedacos: [], larg: 0, maior: tamP * PT_PX }; };
     for (const x of pal) {
       if (x.quebra) { fechar(); continue; }
       const semEsp = medir(x.t.trimEnd(), x.tam, x.run.neg, x.run.it, familia(x.run.fonte));
@@ -335,7 +336,7 @@ export function arrumarTexto(texto, largura, valorLigado = null) {
       linha.larg += x.px;
       linha.maior = Math.max(linha.maior, x.tam);
     }
-    fechar();
+    fechar(); largura = larguraT;
   }
   let alt = 0;
   for (const l of out) { l.alt = l.maior * 1.2; l.base = alt + l.maior * 0.95; alt += l.alt; }
@@ -437,7 +438,7 @@ function svgDaParte(p, k, uid, defs, sx, sy, lerLigado) {
   if (t && (t.ligado || (t.pars && t.pars.some((q) => q.runs && q.runs.some((r) => String(r.t || '').length))))) {
     const valor = t.ligado && lerLigado ? lerLigado(t.ligado) : null;
     const ins = Array.isArray(t.ins) ? t.ins : [9.6, 4.8, 9.6, 4.8];
-    const tx = geo.txt || { x: 0, y: 0, w, h };
+    const tx = t.cx ? { x: t.cx[0] * w, y: t.cx[1] * h, w: t.cx[2] * w, h: t.cx[3] * h } : geo.txt || { x: 0, y: 0, w, h };
     const vert = t.vert === 'vert' || t.vert === 'vert270' || t.vert === 'eaVert';
     const W = Math.max(1, (vert ? tx.h : tx.w) - ins[0] - ins[2]), H = Math.max(1, (vert ? tx.w : tx.h) - ins[1] - ins[3]);
     const arr = arrumarTexto(t, W, valor);
@@ -445,7 +446,7 @@ function svgDaParte(p, k, uid, defs, sx, sy, lerLigado) {
     const corPadrao = cor(t.cor, '#000000');
     let lin = '';
     for (const l of arr.linhas) {
-      const xx = l.al === 'ctr' ? W / 2 : l.al === 'r' ? W : 0;
+      const xx = l.al === 'ctr' ? W / 2 : l.al === 'r' ? W : l.rec || 0;
       const anc = l.al === 'ctr' ? 'middle' : l.al === 'r' ? 'end' : 'start';
       /* o espaço do fim da linha não conta para alinhar */
       const ped0 = l.pedacos.map((q, i) => (i === l.pedacos.length - 1 ? { ...q, t: q.t.replace(/\s+$/, '') } : q)).filter((q) => q.t.length);
@@ -453,6 +454,7 @@ function svgDaParte(p, k, uid, defs, sx, sy, lerLigado) {
       const ped = [];
       for (const q of ped0) { const u = ped[ped.length - 1]; if (u && u.run === q.run && u.tam === q.tam) u.t += q.t; else ped.push({ ...q }); }
       if (!ped.length) continue;
+      if (l.mar) lin += `<text x="${r2(Math.max(0, xx - Math.min(l.rec, l.marTam * 0.9)))}" y="${r2(y0 + l.base)}" font-size="${r2(l.marTam)}" font-family="${esc(familia(l.marRun.fonte))}" fill="${cor(l.marRun.cor, corPadrao)}">${esc(l.mar)}</text>`;
       lin += `<text x="${r2(xx)}" y="${r2(y0 + l.base)}" text-anchor="${anc}" xml:space="preserve">` + ped.map((q) => {
         const r = q.run;
         return `<tspan font-size="${r2(q.tam)}" font-family="${esc(familia(r.fonte))}" fill="${cor(r.cor, corPadrao)}"${r.neg ? ' font-weight="bold"' : ''}${r.it ? ' font-style="italic"' : ''}${r.sub ? ' text-decoration="underline"' : r.tach ? ' text-decoration="line-through"' : ''}>${esc(q.t)}</tspan>`;
@@ -554,7 +556,7 @@ function limparTexto(t) {
   if (!t || typeof t !== 'object' || !Array.isArray(t.pars)) return undefined;
   const pars = t.pars.slice(0, 200).map((q) => ({
     al: ['l', 'ctr', 'r', 'just'].includes(q.al) ? q.al : 'l',
-    ...(ehNum(q.tam) ? { tam: limitar(q.tam, 1, 400, 11) } : {}),
+    ...(ehNum(q.tam) ? { tam: limitar(q.tam, 1, 400, 11) } : {}), ...(typeof q.mar === 'string' && q.mar ? { mar: q.mar.slice(0, 3), rec: limitar(q.rec, 0, 400, 12) } : {}),
     runs: (Array.isArray(q.runs) ? q.runs : []).slice(0, 200).map((r) => {
       const o = { t: String(r.t ?? '').slice(0, 5000) };
       if (ehNum(r.tam)) o.tam = limitar(r.tam, 1, 400, 11);
@@ -570,6 +572,7 @@ function limparTexto(t) {
   if (ehNum(t.tam)) o.tam = limitar(t.tam, 1, 400, 11);
   if (ehNum(t.rotT) && t.rotT) o.rotT = limitar(t.rotT, -360, 360, 0);
   if (t.clip) o.clip = true;
+  if (Array.isArray(t.cx) && t.cx.length === 4 && t.cx.every(ehNum)) o.cx = t.cx.map((v) => limitar(v, -20, 20, 0)); /* v0.6.318: o lugar do texto dentro da forma (SmartArt), em partes de 1 */
   /* v0.6.14 (D-51): a ordem das chaves fica como o leitor faz ({ aba, ref } ou { ref, abaNome }); trocada, a assinatura da forma
      mudava ao guardar no aparelho e o grupo do Excel era refeito (perdia formas desenhadas à mão e o gráfico saía do grupo) */
   if (t.ligado && typeof t.ligado.ref === 'string' && /^[A-Za-z]{1,3}\d{1,7}$/.test(t.ligado.ref)) {
@@ -633,6 +636,7 @@ export function limparForma(o, base) {
   if (typeof o.xo === 'string' && o.xo.length < 400000) { f.xo = o.xo; if (typeof o.xoSig === 'string') f.xoSig = o.xoSig; if (o.xoNs && typeof o.xoNs === 'object') f.xoNs = o.xoNs; if (o.xoRels && typeof o.xoRels === 'object') f.xoRels = o.xoRels; }
   if (o.ed === 'oneCell' || o.ed === 'absolute' || o.ed === 'twoCell') f.ed = o.ed;
   if (o.trava) f.trava = true;
+  if (typeof o.sa === 'string' && o.sa.length < 200 && /^[\w./#-]+$/.test(o.sa)) f.sa = o.sa; /* v0.6.318: veio de um SmartArt do Excel */
   /* v0.6.8: grupo do Excel com gráfico dentro (o gráfico volta para dentro do grupo se nenhum dos dois mudou de lugar) */
   if (typeof o.grTok === 'string' && o.grTok.length < 40 && f.xo) { f.grTok = o.grTok; if (Array.isArray(o.grP0) && o.grP0.length === 6 && o.grP0.every((x) => typeof x === 'number')) f.grP0 = o.grP0; }
   return f;

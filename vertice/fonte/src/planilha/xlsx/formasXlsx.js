@@ -129,6 +129,7 @@ function lerTexto(tb, padrao, fontes, tema) {
     }
     const fim = filho(p, 'endParaRPr');
     const q = { al, runs: runs.map((r) => { const o = { ...r }; if (o.neg === false) delete o.neg; if (o.it === false) delete o.it; return o; }) };
+    { const bu = pp && filho(pp, 'buChar'), m = pp ? int(pp.a.marL) || 0 : 0; if (bu && bu.a.char && runs.length && al === 'l') { q.mar = /[^\x20-\x7e\xa1-\u2fff]/.test(bu.a.char) || /^(?:Wingdings|Symbol)/i.test((filho(pp, 'buFont') || { a: {} }).a.typeface || '') ? '•' : bu.a.char.slice(0, 3); q.rec = Math.max(8, m / EMU); } } /* v0.6.318: a lista com marcador dentro da forma */
     if (!runs.length) q.tam = (fim && fim.a.sz ? int(fim.a.sz) / 100 : baseP.tam) || 11;
     t.pars.push(q);
   }
@@ -139,7 +140,7 @@ function lerTexto(tb, padrao, fontes, tema) {
 }
 
 /** Caminhos do desenho livre (custGeom) → [{ w, h, cmds }] ou null (se usa fórmulas). */
-function lerCust(cg) {
+function lerCust(cg, oe = {}) { /* v0.6.318 (D-243): o caminho sem medida usa a da forma (as linhas saíam gigantes) */
   const pl = filho(cg, 'pathLst');
   if (!pl) return null;
   const out = [];
@@ -158,7 +159,7 @@ function lerCust(cg) {
         else if (k.n === 'arcTo') cmds.push({ t: 'A', p: [n(k.a.wR), n(k.a.hR), n(k.a.stAng) / 60000, n(k.a.swAng) / 60000] });
         else if (k.n === 'close') cmds.push({ t: 'Z' });
       }
-      out.push({ w: int(p.a.w), h: int(p.a.h), cmds });
+      out.push({ w: int(p.a.w) || oe.cx || 0, h: int(p.a.h) || oe.cy || 0, cmds });
     }
   } catch { return null; }
   return out.length ? { cust: out, aberto: semPreench } : null;
@@ -264,7 +265,7 @@ export async function lerFormaDaAncora(el, ctx) {
       for (const gd of filhos(av, 'gd')) { const m = /^val\s+(-?\d+)/.exec(gd.a.fmla || ''); if (m) (p.adj || (p.adj = {}))[gd.a.name] = +m[1]; }
       if (!CONHECIDOS.has(p.g)) { aprox++; if (/^[A-Za-z0-9]{2,40}$/.test(p.g)) p.g0 = p.g; p.g = 'rect'; } /* v0.6.190 (F327): o nome do desenho do Excel fica guardado e volta no arquivo, mesmo depois de mexer */
     } else if (cg) {
-      const c = lerCust(cg);
+      const c = lerCust(cg, oe);
       if (c) { p.g = 'cust'; p.cust = c.cust; if (c.aberto) p.aberto = true; } else { p.g = 'rect'; aprox++; }
     } else p.g = 'rect';
     const ehTxBox = !!(nv && filho(nv, 'cNvSpPr') && filho(nv, 'cNvSpPr').a.txBox === '1');
@@ -452,7 +453,7 @@ function textoXml(t, ctx) {
       `<a:solidFill>${corXml(r.cor || t.cor || '#000000')}</a:solidFill>${r.fonte ? `<a:latin typeface="${escapar(r.fonte, true)}"/>` : ''}</a:rPr>`;
     return String(r.t || '').split(/\r?\n/).map((pedaco, i) => /* v0.6.14 (D-40): quebra do Windows (\r\n) também vira quebra de linha */ (i ? '<a:br>' + rp.replace(/^<a:rPr/, '<a:rPr').replace(/<\/a:rPr>$/, '</a:rPr>') + '</a:br>' : '') + (pedaco ? `<a:r>${rp}<a:t>${escapar(pedaco)}</a:t></a:r>` : '')).join('');
   };
-  const ps = (pars.length ? pars : [{ al: 'l', runs: [] }]).map((q) => `<a:p><a:pPr algn="${q.al === 'ctr' ? 'ctr' : q.al === 'r' ? 'r' : q.al === 'just' ? 'just' : 'l'}"/>${(q.runs || []).map(runXml).join('')}<a:endParaRPr lang="pt-BR" sz="${Math.round((q.tam || (q.runs && q.runs[0] && q.runs[0].tam) || t.tam || 11) * 100)}"/></a:p>`).join('');
+  const ps = (pars.length ? pars : [{ al: 'l', runs: [] }]).map((q) => `<a:p><a:pPr algn="${q.al === 'ctr' ? 'ctr' : q.al === 'r' ? 'r' : q.al === 'just' ? 'just' : 'l'}"${q.mar ? ` marL="${Math.round(q.rec * EMU)}" indent="-${Math.round(Math.min(q.rec, 24) * EMU)}"><a:buChar char="${escapar(q.mar, true)}"/></a:pPr>` : '/>'}${(q.runs || []).map(runXml).join('')}<a:endParaRPr lang="pt-BR" sz="${Math.round((q.tam || (q.runs && q.runs[0] && q.runs[0].tam) || t.tam || 11) * 100)}"/></a:p>`).join('');
   /* v0.6.14 (D-30): a cor padrão do texto vai no lstStyle (sem ela, a forma sem estilo de tema voltava com texto preto) */
   const lst = t.cor && t.cor !== '#000000' ? `<a:lstStyle><a:lvl1pPr><a:defRPr><a:solidFill>${corXml(t.cor)}</a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>` : '<a:lstStyle/>';
   return `<xdr:txBody>${bp}${lst}${ps}</xdr:txBody>`;
@@ -588,6 +589,7 @@ export function gravarForma(o, ctx) {
     }
   }
   if (!inner) return null;
+  if (o.sa && formaSemMudanca(o)) inner = inner.replace(/<xdr:cNvPr\b/, `<xdr:cNvPr efcsa="${escapar(o.sa, true)}"`); /* v0.6.318: devolver.js troca pelo SmartArt de antes; gravar.js tira a marca que sobrar */
   /* forma com altura ou largura zero (linha reta) não pode ter âncora invertida */
   return { ancora: ancoraXml(ctx.aba, o, inner, o.ed || (o.xo ? 'twoCell' : 'oneCell')), rels, midias, usouGrupo };
 }

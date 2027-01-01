@@ -11,7 +11,7 @@
    Recebe a lista de partes já montada por gravar.js e mexe nela. Ver docs/ARMADILHAS-EXCEL.md. */
 import { zipDoExcel } from './zipDoExcel.js';
 import { lerZip } from './zip.js';
-import { XML_CAB, tag, tags } from './xml.js';
+import { XML_CAB, tag, tags } from './xml.js'; import { chaveDoSa, comSmartArt, sasNoDesenho } from './smartArtXlsx.js'; /* v0.6.318 */
 import { ajustarParteTempo } from './tempoXlsx.js'; /* v0.6.233 */
 import { apagadasNoApp, ajustarParteSeg, ajustarAncoraSeg } from './segmentacaoXlsx.js'; /* v0.6.42 (S2) */
 
@@ -328,13 +328,15 @@ export async function devolver(arquivos, abas, bytesOriginal) {
 
     /* molduras no desenho: segmentações e linhas do tempo (soltas ou em grupo) e as formas-gêmeas dos controles */
     const dr = sr.find((x) => fimTipo(x, 'drawing')); const dx = dr ? await texto(dr.alvo) : null;
-    const blocosD = []; const relsDO = dx ? lerRelsXml(await texto(relsDe(dr.alvo)), dr.alvo) : [];
+    const nomeDs = `xl/drawings/drawing${it.ia + 1}.xml`, sasVivos = sasNoDesenho(por.has(nomeDs) ? por.get(nomeDs).dados : ''); const blocosD = []; const relsDO = dx ? lerRelsXml(await texto(relsDe(dr.alvo)), dr.alvo) : [];
     if (dx) {
       const semGemeas = dx.replace(/<mc:AlternateContent\b[^>]*>\s*<mc:Choice\b[^>]*>\s*<xdr:(twoCellAnchor|oneCellAnchor|absoluteAnchor)\b[\s\S]*?<\/xdr:\1>\s*<\/mc:Choice>[\s\S]*?<\/mc:AlternateContent>/g, (b) => { if (controles && /<a14:compatExt\b/.test(b)) blocosD.push(b); else if (/<(?:sle:slicer|tsle:timeslicer)\b/.test(b) && nomesVivos.has(desXml(atr((/<(?:sle:slicer|tsle:timeslicer)\b([^>]*?)\/?>/.exec(b) || ['', ''])[1], 'name') || ''))) blocosD.push(b); return ''; }); /* segmentação com o AlternateContent por fora da âncora (outra forma que o arquivo pode ter) */
       let k = 0;
       for (const m of semGemeas.matchAll(/<xdr:(twoCellAnchor|oneCellAnchor|absoluteAnchor)\b[\s\S]*?<\/xdr:\1>/g)) {
         const a = m[0];
         /* v0.6.309 (D-229): a forma escondida e o SmartArt não aparecem no app, e sumiam do arquivo ao salvar: voltam como vieram */
+        if (/<a:graphicData\b[^>]*\/diagram"/.test(a) && (it.aba.sas || []).includes(chaveDoSa(dr.alvo, a))) { /* v0.6.318: apareceu no app: volta no lugar dele, se ninguém apagou nem mexeu nas formas */
+          const ch = chaveDoSa(dr.alvo, a); if (sasVivos.has(ch)) { sasVivos.delete(ch); blocosD.push(`<!--efcsa ${ch}-->${a.replace(/(<xdr:cNvPr\b[^>]*?\bid=")\d+"/g, (q, p) => `${p}${60000 + ++k}"`)}<!--/efcsa-->`); } continue; }
         if (/<a:graphicData\b[^>]*\/diagram"/.test(a) || (/^<xdr:\w+Anchor\b[^>]*>(?:(?!<xdr:(?:sp|cxnSp|grpSp|pic|graphicFrame)\b)[\s\S])*<xdr:(?:sp|cxnSp)\b[^>]*>\s*<xdr:nv(?:Sp|Cxn)[^>]*>\s*<xdr:cNvPr\b[^>]*\shidden="(?:1|true)"/.test(a) && !/<a14:compatExt\b/.test(a))) { blocosD.push(a.replace(/(<xdr:cNvPr\b[^>]*?\bid=")\d+"/g, (q, p) => `${p}${60000 + ++k}"`)); continue; }
         if (!/<(?:sle:slicer|tsle:timeslicer)\b/.test(a)) continue;
         const nomeDe = (s) => desXml(atr((/<(?:sle:slicer|tsle:timeslicer)\b([^>]*?)\/?>/.exec(s) || ['', ''])[1], 'name') || '');
@@ -367,7 +369,9 @@ export async function devolver(arquivos, abas, bytesOriginal) {
           if (/compatExt\b/.test(dentro) || !usados.has(+id)) { usados.add(+id); return q; }
           const n = prox++; usados.add(n); return `<xdr:cNvPr${a}id="${n}"${b}>${dentro}`;
         }); }
-      let t = String(d.dados); const rz = raizDe(t); const nova = comNs(rz.replace(/\/?>$/, '>') + junto, raizDe(dx)).slice(0, -junto.length);
+      const sasV = []; junto = junto.replace(/<!--efcsa ([^>]*?)-->([\s\S]*?)<!--\/efcsa-->/g, (q, ch, b) => { sasV.push([ch, b]); return ''; });
+      let t = String(d.dados); for (const [ch, b] of sasV) t = comSmartArt(t, ch, b);
+      const rz = raizDe(t); const paraNs = junto + sasV.map((x) => x[1]).join(''), nova = comNs(rz.replace(/\/?>$/, '>') + paraNs, raizDe(dx)).slice(0, -paraNs.length || undefined);
       t = t.replace(rz, nova.endsWith('>') ? nova : rz);
       d.dados = /<\/xdr:wsDr>\s*$/.test(t) ? t.replace(/<\/xdr:wsDr>\s*$/, junto + '</xdr:wsDr>') : t.replace(/\/>\s*$/, '>' + junto + '</xdr:wsDr>');
     }

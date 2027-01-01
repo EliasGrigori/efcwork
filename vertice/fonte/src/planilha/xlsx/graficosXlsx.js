@@ -8,6 +8,8 @@
      do EFCdocs (o Excel ignora; ao abrir de volta, o gráfico volta igual). */
 import { ehCxXml, lerCx } from './cxXlsx.js'; import { comEnderecos } from './cxPartes.js';
 import { tags, tag, escapar, XML_CAB } from './xml.js';
+import { chaveDoSa, comLugares, grupoDoSmartArt } from './smartArtXlsx.js';
+import { comDesvio, parteDe } from '../../nucleo/corDrawing.js';
 import { arvore, filho, filhos, em, val, valNum, valBool, textoDe, busca } from './xmlArvore.js';
 import { letraCol, lerChave } from '../ref.js';
 import { lerFiguraDaAncora } from './imagensXlsx.js';
@@ -53,16 +55,17 @@ export function lerCor(no, tema) {
   else if (c.n === 'schemeClr') h = (tema || TEMA_OFFICE)[NOME_TEMA[c.a.val] ?? 1] || '000000';
   else if (c.n === 'sysClr') h = c.a.lastClr || (c.a.val === 'window' ? 'FFFFFF' : '000000');
   else if (c.n === 'prstClr') h = PRESET[c.a.val] || '000000';
-  else if (c.n === 'scrgbClr') h = hex(...['r', 'g', 'b'].map((k) => (parseInt(c.a[k] || '0', 10) / 100000) * 255));
+  else if (c.n === 'scrgbClr') h = hex(...['r', 'g', 'b'].map((k) => parteDe(c.a[k]) * 255));
   if (!h || !/^[0-9A-Fa-f]{6}$/.test(h)) h = '000000';
   let [r, g, b] = rgb(h);
   let alfa = 1;
   for (const t of c.k) {
-    const v = parseInt(t.a.val || '0', 10) / 100000;
+    const v = parteDe(t.a.val); /* v0.6.318 (D-245): também "60%", do formato estrito */
     if (t.n === 'alpha') alfa = v;
     else if (t.n === 'lumMod' || t.n === 'lumOff') { const [hh, s, l] = paraHsl(r, g, b); const l2 = t.n === 'lumMod' ? l * v : l + v; [r, g, b] = deHsl(hh, s, Math.max(0, Math.min(1, l2))); }
     else if (t.n === 'tint') { r = 255 - (255 - r) * v; g = 255 - (255 - g) * v; b = 255 - (255 - b) * v; }
     else if (t.n === 'shade') { r *= v; g *= v; b *= v; }
+    else if (t.n === 'hueOff' || t.n === 'satOff') [r, g, b] = comDesvio([r, g, b], t.n === 'hueOff' ? parseInt(t.a.val, 10) || 0 : 0, t.n === 'satOff' ? v : 0); /* v0.6.318: as cores que mudam aos poucos no SmartArt */
     else if (t.n === 'satMod') { const [hh, s, l] = paraHsl(r, g, b); [r, g, b] = deHsl(hh, Math.min(1, s * v), l); }
   }
   const o = { cor: '#' + hex(r, g, b).toLowerCase() };
@@ -78,7 +81,7 @@ export function lerSpPr(sp, tema) {
     if (x.n === 'noFill') out.preench = { t: 'nenhum' };
     else if (x.n === 'solidFill' || x.n === 'pattFill') { const c = x.n === 'pattFill' ? lerCor(filho(x, 'fgClr'), tema) : lerCor(x, tema); if (c) out.preench = { t: 'solido', ...c }; }
     else if (x.n === 'gradFill') {
-      const paradas = filhos(filho(x, 'gsLst'), 'gs').map((gs) => ({ p: parseInt(gs.a.pos || '0', 10) / 100000, ...(lerCor(gs, tema) || { cor: '#888888' }) })).sort((a, b) => a.p - b.p);
+      const paradas = filhos(filho(x, 'gsLst'), 'gs').map((gs) => ({ p: parteDe(gs.a.pos), ...(lerCor(gs, tema) || { cor: '#888888' }) })).sort((a, b) => a.p - b.p);
       const lin = filho(x, 'lin');
       if (paradas.length) out.preench = { t: 'degrade', paradas, ang: lin ? parseInt(lin.a.ang || '0', 10) / 60000 : 90, ...(filho(x, 'path') ? { forma: 'circulo' } : {}) };
     } else if (x.n === 'blipFill') out.preench = { t: 'solido', cor: '#a6a6a6' };
@@ -606,7 +609,10 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
       }
       if (tipo === 'graphicFrame') {
         const gf = /<(?:\w+:)?chart\b[^>]*\b(?:r:)?id="([^"]+)"/.exec(el);
-        if (!gf) { if (/<cx:chart\b|chartex/i.test(el)) fora.push({ motivo: 'tipo novo do Excel (cascata, funil, mapa...)' }); else if (/\/diagram"/.test(el)) fora.push({ item: 'SmartArt da planilha', motivo: 'não aparece aqui, mas volta ao salvar como Excel' }); else fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
+        if (!gf) { if (/<cx:chart\b|chartex/i.test(el)) fora.push({ motivo: 'tipo novo do Excel (cascata, funil, mapa...)' }); else if (/\/diagram"/.test(el)) { /* v0.6.318: o SmartArt aparece, como grupo de formas; ao salvar volta o de verdade */
+            let g = null; try { g = await grupoDoSmartArt(el, { relsD, zip, geo, lerRelsDe }); } catch { /* fica como antes: não aparece, e volta ao salvar */ }
+            const fm = g && await lerFormaDaAncora(g.xml, { zip, relsD: g.rels, tema, fontes, aba, geo, ed: an.ed, ns }), ob = fm && fm.obj && { ...comLugares(fm.obj, g.lugares), nome: g.nome }; if (ob) { objs.push({ ...ob, sa: chaveDoSa(r.alvo, el), ordem }); continue; }
+            fora.push({ item: 'SmartArt da planilha', motivo: 'não aparece aqui, mas volta ao salvar como Excel' }); } else fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
         const g = await graficoDoRid(zip, relsD, gf[1], tema, geo, lerRelsDe, fontes, aba);
         if (!g) continue;
         if (g.fora) { fora.push({ motivo: g.fora }); continue; }

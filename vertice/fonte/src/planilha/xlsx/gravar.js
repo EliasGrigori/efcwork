@@ -31,7 +31,7 @@ import { ehErro } from '../valores.js';
 import { criterioParaXlsx, gruposParaXlsx, colunaDoXlsx } from '../filtroCriterios.js';
 import { areasDeDados, xmlDosCenarios } from './hipotesesXlsx.js'; /* v0.6.239 */ import { xmlDaPasta, xmlDosIntervalos } from '../protecao.js'; /* v0.6.240 */ import { moldeDe } from '../molde.js'; /* v0.6.241 */
 import { Motor } from '../motor.js';
-import { POR_EN } from '../nomesFuncoes.js';
+import { POR_EN } from '../nomesFuncoes.js'; import { formaSemMudanca } from '../formas.js';
 import { gravarValidacoes, gravarCondicionais, gravarComentarios } from './extras.js';
 
 const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -581,6 +581,8 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     const l = [...novas].sort();
     avisos.push(`Usa ${l.slice(0, 4).join(', ')}${l.length > 4 ? ` e mais ${l.length - 4}` : ''}: ${l.length === 1 ? 'só funciona' : 'só funcionam'} no ${FUNCOES_24.some((n) => novas.has(n)) ? '' : 'Excel 2021 ou no '}Microsoft 365.`);
   }
+  { const m = abas.flatMap((x) => (x.objs || []).filter((o) => o.sa && !formaSemMudanca(o))); if (m.length) avisos.push(`${m.length === 1 ? `O SmartArt "${m[0].nome}" foi mudado aqui e vai` : `${m.length} SmartArts foram mudados aqui e vão`} como grupo de formas (como o Converter em Formas do Excel).`); }
+  if (abas.some((a) => (a.objs || []).some((o) => o.sa))) for (const x of arquivos) if (/^xl\/drawings\/drawing\d+\.xml$/.test(x.nome) && /efcsa=/.test(x.dados)) x.dados = String(x.dados).replace(/ efcsa="[^"]*"/g, ''); /* v0.6.318: o SmartArt que não tem o arquivo de antes vai como grupo de formas */
   const bytes = await criarZip(arquivos, agora, ceder);
   void chave;
   return { bytes, avisos, macros: !!(dv && dv.macros) };
