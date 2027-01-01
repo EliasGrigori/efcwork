@@ -870,3 +870,9 @@ F868;Planilha;Preencher Série, para cima e para a esquerda;"Página Inicial > P
 F869;Planilha;Criar nomes a partir da seleção e Usar em Fórmula;"Fórmulas > Nomes Definidos";funciona;"L-207";v0.6.316;testar-filtrada
 F870;Planilha;Colar Especial do que veio de outro programa;"Colar > Colar Especial";funciona;"L-207";v0.6.317;testar-colar-especial
 F871;Planilha;Pincel da faixa inteira, com dois toques ligado;"Página Inicial > Pincel";funciona;"L-207";v0.6.317;testar-colar-especial
+F872;Planilha;SmartArt do Excel na tela, com ida e volta;"";funciona;"L-208";v0.6.318;testar-smartart-planilha
+F873;Documento;SmartArt do Word com as linhas e o texto no lugar;"";funciona;"L-208";v0.6.318;smartArtPlanilha.test
+F874;Documento;Formato Estrito do Word;"Abrir";funciona;"L-208";v0.6.319;quebraNoMeio.test
+F875;Documento;Quebra de página no começo ou no meio do parágrafo e na folha de rosto;"";funciona;"L-208";v0.6.319;testar-folhas-doc
+F876;Documento;Linha da tabela que continua na outra folha (tela, papel e PDF);"";funciona;"L-208";v0.6.320;testar-folhas-doc
+F877;Quadro;Feito riscado no PDF e na imagem sem as caixinhas;"Arquivo > Exportar";funciona;"L-208";v0.6.321;feitoNoPapel.test
