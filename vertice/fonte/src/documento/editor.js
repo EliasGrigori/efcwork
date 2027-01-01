@@ -77,6 +77,12 @@ function resolvedorDeImagens(c, relsNome = 'word/_rels/document.xml.rels') { /* 
 }
 
 /** estilo de um parágrafo para o ProseMirror (o mesmo que o medidor usa, senão as linhas quebram diferente) */
+/** v0.6.326 (D-300): o sublinhado e o riscado do estilo ficam em cada trecho quando algum deles muda isso: desenhados no parágrafo, cobriam até o trecho que os desliga */
+function semRisco(n, r) {
+  if (!r.sublinhado && !r.tachado && !r.tachadoDuplo) return r; let muda = false;
+  n.forEach((t) => { if (t.isText && t.marks.some((x) => x.type.name === 'formato' && /<w:(?:u|strike|dstrike)\b/.test(x.attrs.rPr || ''))) muda = true; });
+  return muda ? { ...r, sublinhado: false, tachado: false, tachadoDuplo: false, uEstilo: '', uCor: '' } : r;
+}
 function cssDoParagrafo(f, r, lh) {
   return `font-family:${familiaCss(r.fonte)};font-size:${r.pt}pt;${r.negrito ? 'font-weight:700;' : ''}${r.italico ? 'font-style:italic;' : ''}${r.cor ? 'color:' + r.cor + ';' : ''}${r.caps ? 'text-transform:uppercase;' : ''}${r.sublinhado || r.tachado ? `text-decoration:${[r.sublinhado && 'underline', r.tachado && 'line-through'].filter(Boolean).join(' ')};` : ''}${cssEfeitos(r.oculto ? { ...r, oculto: false } : r)}` /* v0.6.324 (D-257): o que vem do estilo (espaço entre letras, maiúsculas pequenas, sombra…) faltava na tela; no papel saía */
     + `white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${lh}`
@@ -235,8 +241,8 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         if (pedaco.de === 0) {
           const attrs = { style: m.solta && !m.capitular ? '' : `margin-top:${pl ? pl.mt : pedaco.vao}pt` };
           if (m.tipo === 'p') {
-            const f = m.f, r = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r; /* v0.6.120 (D-93): a letra da marca ¶ quando todo o texto tem letra própria */
-            const lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
+            const f = m.f, r0 = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r; /* v0.6.120 (D-93): a letra da marca ¶ quando todo o texto tem letra própria */
+            const r = semRisco(alvoPm.n, r0), lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
             attrs.style += ';' + cssDoParagrafo(f, r, lh) + ';' + cssParExtra(f, m.junta, pl ? pl.mt : pedaco.vao); /* v0.6.155: bordas, sombreamento, capitular */
             if (f.marcador) {
               attrs['data-marcador'] = f.marcador; attrs.style += `;--dc-mw:${m.marcadorLarg != null ? m.marcadorLarg : -(f.primeira || 0)}pt`;
@@ -481,7 +487,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
   }
   const blocosDa = (tipo, k) => { const f = folhaInfo(k); return f.g.blocos[tipo + '|' + f.kind] || []; };
   const imagemDa = (tipo, k) => { const f = folhaInfo(k); return f.g.imagens[tipo + '|' + f.kind] || imagem; };
-  const numeroDa = (k) => Object.assign((f) => (f ? formatarNumero(folhaInfo(k).numero, f) : folhaInfo(k).texto), { total: (f) => (f ? formatarNumero(ultimoResultado.n, f) : String(ultimoResultado.n)) });
+  const numeroDa = (k) => Object.assign((f) => (f ? formatarNumero(folhaInfo(k).numero, f) : folhaInfo(k).texto), { total: (f) => (f ? formatarNumero(ultimoResultado.n, f) : String(ultimoResultado.n)), secao: (f) => { const q = FP ? FP.lista.filter((x) => x.sec === folhaInfo(k).sec).length || ultimoResultado.n : ultimoResultado.n; return f ? formatarNumero(q, f) : String(q); } });
   const marcaDa = (k) => { const f = folhaInfo(k); return f.g.marcas[f.kind]; };
   const kAtual = () => (edicao ? edicao.k : Math.max(0, paginaAtual - 1));
   /** a seção onde se mexe: a do cabeçalho aberto, ou a do cursor (no PM: { node, pos, emParagrafo, sect }) */

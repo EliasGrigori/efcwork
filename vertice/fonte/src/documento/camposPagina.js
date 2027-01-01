@@ -11,7 +11,7 @@ export const formatoDoCampo = (instr) => { const m = /\\\*\s*(roman|alphabetic|a
 
 /** itens = os trechos do parágrafo ({ tipo: 'texto', texto } ou { tipo: 'ilha', bruto }); devolve Map índice → papel */
 export function camposDePagina(itens) {
-  const papel = new Map(), pilha = []; papel.fmt = new Map(); const anota = (i, f) => { const x = formatoDoCampo(f.instr); if (x) papel.fmt.set(i, x); };
+  const papel = new Map(), pilha = []; papel.fmt = new Map(); papel.sec = new Set() /* v0.6.326 (D-295): os que são o total da seção */; const anota = (i, f) => { if (/^\s*SECTIONPAGES\b/i.test(f.instr)) papel.sec.add(i); const x = formatoDoCampo(f.instr); if (x) papel.fmt.set(i, x); };
   (itens || []).forEach((it, i) => {
     const topo = pilha[pilha.length - 1];
     if (it.tipo === 'texto') {

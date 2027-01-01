@@ -53,7 +53,8 @@ function lerRevisao(xml, f) {
 
 /* v0.6.109: trecho com quebra (<w:br/>, <w:cr/>) no meio do texto, como "Fortaleza<w:br/>Tel": vira texto com o formato
    do trecho e a quebra sozinha num trecho com o mesmo rPr (antes o trecho todo virava ilha e perdia o tamanho da letra) */
-const QUEBRAS = new Set(['w:br', 'w:cr', 'w:drawing', 'w:pict', 'w:object', 'mc:AlternateContent']); /* v0.6.263: e o desenho junto do texto no mesmo trecho (o texto sumia) */
+const CAMPO = new Set(['w:fldChar', 'w:instrText']); /* v0.6.326 (D-293): campo e texto no mesmo trecho (outros programas gravam assim): "Página 2 de 6" aparecia só "6" */
+const QUEBRAS = new Set(['w:br', 'w:cr', 'w:drawing', 'w:pict', 'w:object', 'mc:AlternateContent', ...CAMPO]); /* v0.6.263: e o desenho junto do texto no mesmo trecho (o texto sumia) */
 const QUEBRAS_SO = new Set(['w:br', 'w:cr']); /* sozinho no trecho: o desenho continua sendo o trecho inteiro, com os mesmos bytes */
 function dividirTrecho(xml, r) {
   const fs = filhos(xml, r.dentroIni, r.dentroFim);
@@ -68,6 +69,7 @@ function dividirTrecho(xml, r) {
     const u = out[out.length - 1];
     if (u && u.tipo === 'texto') u.texto += t; else out.push({ tipo: 'texto', texto: t, rPr });
   }
+  if (fs.some((f) => CAMPO.has(f.nome)) && !out.some((i) => i.tipo === 'texto' && i.texto.trim())) return null;
   return out.some((i) => i.tipo === 'ilha') && (fs.length > 2 || QUEBRAS_SO.has((fs[fs.length - 1] || {}).nome) || out.some((i) => i.tipo === 'ilha' && /w:type="(?:page|column)"/.test(i.bruto))) /* v0.6.319: quebra de página e texto no mesmo trecho */ ? out : null;
 }
 

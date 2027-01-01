@@ -72,12 +72,12 @@ export function cssDoTrecho(r, base) {
   const deco = [r.sublinhado && 'underline', r.tachado && 'line-through'].filter(Boolean).join(' ');
   if (deco || base.sublinhado || base.tachado) c += `text-decoration:${deco || 'none'};`;
   if ((r.cor || '') !== (base.cor || '')) c += `color:${r.cor || '#000'};`;
-  if (r.caps) c += 'text-transform:uppercase;';
+  if (!!r.caps !== !!base.caps) c += `text-transform:${r.caps ? 'uppercase' : 'none'};`; /* v0.6.326 (D-300) */
   if (r.posicao) c += `vertical-align:${r.posicao};`;
   if (r.realce) c += `background-color:${r.realce};`;
   if (r.posicao) c += 'line-height:0;'; /* v0.6.325 (D-288): o sobrescrito e o subscrito não deixam a linha mais alta (como no Word e como a marca da nota) */
   else if (razaoLinha && (r.fonte !== base.fonte || r.pt !== base.pt)) c += `line-height:${lhTrechoCss(razaoLinha(r.fonte))};`;
-  return c + cssEfeitos(r, base);
+  return c + cssEfeitos(r, base.oculto ? { ...base, oculto: false } : base); /* v0.6.326 (D-300) */
 }
 
 

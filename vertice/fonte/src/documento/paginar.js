@@ -36,18 +36,19 @@ export function linhaSimples(doc, fonte, pt) {
   return alturaNormal.get(k);
 }
 
-function estiloTrecho(el, r) {
+/** de = o formato do parágrafo em volta: o que o trecho desliga (negrito, versalete, sombra...) também tem de ser escrito, senão ele herda (v0.6.326, D-300) */
+function estiloTrecho(el, r, de = null) {
   el.style.fontFamily = familiaCss(r.fonte);
   el.style.fontSize = (r.posicao ? r.pt * POSICAO_K : r.pt) + 'pt';
-  if (r.negrito) el.style.fontWeight = '700';
-  if (r.italico) el.style.fontStyle = 'italic';
+  if (r.negrito) el.style.fontWeight = '700'; else if (de && de.negrito) el.style.fontWeight = '400';
+  if (r.italico) el.style.fontStyle = 'italic'; else if (de && de.italico) el.style.fontStyle = 'normal';
   const deco = [r.sublinhado && 'underline', r.tachado && 'line-through'].filter(Boolean).join(' ');
   if (deco) el.style.textDecoration = deco;
-  if (r.cor) el.style.color = r.cor;
-  if (r.caps) el.style.textTransform = 'uppercase';
+  if (r.cor) el.style.color = r.cor; else if (de && de.cor) el.style.color = '#000';
+  if (r.caps) el.style.textTransform = 'uppercase'; else if (de && de.caps) el.style.textTransform = 'none';
   if (r.posicao) el.style.verticalAlign = r.posicao; /* v0.6.105: subscrito e sobrescrito */
   if (r.realce) el.style.backgroundColor = r.realce;
-  const ef = cssEfeitos(r); if (ef) el.style.cssText += ef; /* v0.6.154: os efeitos da janela Fonte (os mesmos da tela) */
+  const ef = cssEfeitos(r, de || undefined); if (ef) el.style.cssText += ef; /* v0.6.154: os efeitos da janela Fonte (os mesmos da tela) */
 }
 
 /** desenha um parágrafo do modelo; numero(): o número da página, para o campo PAGE */
@@ -90,7 +91,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
   /* v0.6.169: com a grade de linhas, cada linha ocupa um número inteiro de linhas da grade (como o Word, "Ajustar à grade" ligado) */
   if (GRADE && f.linha.tipo === 'auto' && f.grade !== false) lh = Math.max(1, Math.ceil(linhaSimples(doc, rl.fonte, rl.pt) / GRADE - 0.02)) * GRADE * f.linha.mult;
   el.style.cssText = `margin:0;position:relative;white-space:pre-wrap;tab-size:36pt;overflow-wrap:break-word;padding-left:${f.esq}pt;padding-right:${f.dir || 0}pt;text-indent:${f.primeira || 0}pt;line-height:${f.linha.tipo === 'minima' ? 'normal' : lh + 'pt'};text-align:${{ both: 'justify', center: 'center', right: 'right', end: 'right' }[f.alin] || 'left'}`;
-  estiloTrecho(el, vazio ? { fonte: r.fonte, pt: r.pt, negrito: r.negrito, italico: r.italico, posicao: null } : r); /* v0.6.324: a linha vazia não leva borda, ênfase nem sublinhado */
+  const rP = vazio ? { fonte: r.fonte, pt: r.pt, negrito: r.negrito, italico: r.italico, posicao: null } : { ...r, oculto: false, sublinhado: false, tachado: false, tachadoDuplo: false, uEstilo: '', uCor: '' }; estiloTrecho(el, rP); /* v0.6.326 (D-300): cada trecho já leva o dele: o oculto ou o riscado do estilo cobria até o trecho que os desliga */ /* v0.6.324: a linha vazia não leva borda, ênfase nem sublinhado */
   { const ex = cssParExtra(f, p.junta); if (ex) el.style.cssText += ex; } /* v0.6.155: bordas, sombreamento, distribuído, direção e letra capitular */
   if (proprio || naGrade) { el.style.fontFamily = familiaCss(rl.fonte); el.style.fontSize = rl.pt + 'pt'; } /* a letra da marca ¶ (a da linha "vazia"), para a base das letras bater */
   for (const [k, v] of Object.entries(varsLinha(f))) el.style.setProperty(k, v);
@@ -99,7 +100,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
     m.style.cssText = `display:inline-block;min-width:${-(f.primeira || 0)}pt;text-indent:0`;
     /* v0.6.112: letra e cor do marcador (rPr do nível) e o alinhamento (lvlJc): centro e direita puxam o número para trás do ponto, como no Word */
     const t = doc.createElement('span'); t.textContent = f.marcador;
-    if (f.marcadorR) estiloTrecho(t, f.marcadorR);
+    if (f.marcadorR) estiloTrecho(t, f.marcadorR, rP);
     if (f.marcadorJc === 'center' || f.marcadorJc === 'right') { t.style.display = 'inline-block'; t.style.transform = `translateX(${f.marcadorJc === 'center' ? -50 : -100}%)`; }
     m.appendChild(t); el.appendChild(m);
   }
@@ -108,8 +109,8 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
   for (const [ix, it] of p.itens.entries()) {
     if (it.tipo === 'texto') {
       const papel = vivos.get(ix); if (papel === 'oculto') continue;
-      const s = doc.createElement('span'); s.textContent = papel === 'pagina' ? numero(vivos.fmt.get(ix)) : papel === 'total' && numero.total ? numero.total(vivos.fmt.get(ix)) : it.texto;
-      const rr = E.trecho(r, it.rPr); estiloTrecho(s, rr);
+      const s = doc.createElement('span'); s.textContent = papel === 'pagina' ? numero(vivos.fmt.get(ix)) : papel === 'total' && numero.total ? (vivos.sec.has(ix) && numero.secao || numero.total)(vivos.fmt.get(ix)) : it.texto;
+      const rr = E.trecho(r, it.rPr); estiloTrecho(s, rr, rP);
       if (it.rev) s.style.cssText += cssRev(it.rev); /* v0.6.145: a alteração controlada aparece (ou some) como no editor */
       /* v0.6.109: letra maior (ou de outra fonte) que a do parágrafo faz a linha crescer, como no Word (senão as linhas ficam umas por cima das outras) */
       if (rr.posicao) s.style.lineHeight = '0'; /* v0.6.325 (D-288) */ else if (rr.fonte !== rl.fonte || rr.pt !== rl.pt) s.style.lineHeight = lhTrechoCss(linhaSimples(doc, rr.fonte, 1));
@@ -132,7 +133,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
     if (toc) { el.setAttribute('data-ancora', toc[1]); const td = (f.tabs || []).find((t) => t.tipo === 'right'); if (it.texto.includes('\t') && td) { comLider(doc, el, s, it.texto, p.pPr, td.lider); continue; } } /* v0.6.257: a parada pode vir do estilo (Sumário 1) */
     const fim = vivos.get(ix); /* v0.6.173: campo composto sem número guardado: o número entra no fim do campo */
     const fmtC = vivos.fmt.get(ix) || formatoDoCampo((/w:instr="([^"]*)"/.exec(it.bruto) || [])[1]);
-    s.textContent = fim === 'paginaFim' && it.texto ? it.texto + numero(fmtC) /* v0.6.324 (D-278): o texto do mesmo pedaço do número sumia no papel */ : /w:instr="\s*PAGE\b/.test(it.bruto) || fim === 'paginaFim' ? numero(fmtC) : (/w:instr="\s*NUMPAGES\b/.test(it.bruto) || fim === 'totalFim') && numero.total ? numero.total(fmtC) : it.texto; /* v0.6.126: "Página X de Y" */
+    s.textContent = fim === 'paginaFim' && it.texto ? it.texto + numero(fmtC) /* v0.6.324 (D-278): o texto do mesmo pedaço do número sumia no papel */ : /w:instr="\s*PAGE\b/.test(it.bruto) || fim === 'paginaFim' ? numero(fmtC) : (/w:instr="\s*NUMPAGES\b/.test(it.bruto) || fim === 'totalFim') && numero.total ? (vivos.sec.has(ix) && numero.secao || numero.total)(fmtC) : /w:instr="\s*SECTIONPAGES\b/.test(it.bruto) && numero.secao ? numero.secao(fmtC) : it.texto; /* v0.6.126: "Página X de Y" */
     if (it.nome === 'w:hyperlink' && !toc) { s.style.textDecoration = 'underline'; s.style.color = '#0563c1'; } /* v0.6.107: link como no Word */
     el.appendChild(s);
   }

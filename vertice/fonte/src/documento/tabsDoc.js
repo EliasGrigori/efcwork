@@ -47,6 +47,7 @@ export function tabsDepois(el, f) {
   if (!f.tabs || !f.tabs.length || !el.textContent.includes('\t')) return; ESPERA.set(el, { f, voltas: 0 }); const w = el.ownerDocument.defaultView; if (!w || !w.requestAnimationFrame || pedidoTabs) return;
   const rodar = () => { pedidoTabs = 0; for (const [e, x] of ESPERA) { if (FEITOS.has(e) || ++x.voltas > 20) ESPERA.delete(e); else if (e.isConnected && e.offsetWidth) { ESPERA.delete(e); ajustarTabsDom(e, x.f); } } if (ESPERA.size) pedidoTabs = w.requestAnimationFrame(rodar); }; pedidoTabs = w.requestAnimationFrame(rodar);
 }
+export const temPendentes = (raiz) => [...ESPERA.keys()].some((e) => !FEITOS.has(e) && raiz.contains(e));
 export function ajustarPendentes(raiz) { for (const [e, x] of ESPERA) if (raiz.contains(e) && !FEITOS.has(e)) { ESPERA.delete(e); ajustarTabsDom(e, x.f); } }
 
 /** na medida das páginas (DOM comum): cada Tab vira um pedaço com a largura certa, um depois do outro. raiz: só as Tabs de dentro dela (o link) */

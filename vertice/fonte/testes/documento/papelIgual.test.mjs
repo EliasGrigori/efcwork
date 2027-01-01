@@ -12,9 +12,9 @@ test('o espaço entre dois parágrafos: o maior; a soma com a opção do Word; o
   assert.deepEqual(daFila([{ estilo: 'N', antes: 0, depois: 8 }]), [{ cima: 0, baixo: 8 }], 'e o depois do último');
   assert.deepEqual(ladosDe({ f: { estilo: 'A' }, fFim: { estilo: 'B', contextual: true }, depois: 9 }, { f: { estilo: 'B' }, antes: 4 }), { depois: 0, antes: 4 }, 'o controle responde pelo último parágrafo dele');
 });
-test('o espaço Automático vale 14 pt (5 pt com a opção antiga), some na lista e nas pontas da célula', () => {
+test('o espaço Automático vale 14 pt (5 pt com a opção antiga), some na lista e no começo da célula', () => {
   const S = '<w:styles><w:style w:type="paragraph" w:default="1" w:styleId="N"><w:pPr><w:spacing w:before="100" w:beforeAutospacing="1" w:after="100" w:afterAutospacing="1"/></w:pPr></w:style></w:styles>', E = lerEstilos({ estilos: S, ajustes: '' });
-  const p = E.paragrafo('').p; assert.equal(p.antes, 14); assert.equal(p.depois, 14); assert.deepEqual(daFila([p]), [{ cima: 0, baixo: 0 }]); assert.equal(entre(p, p), 14); assert.equal(entre({ ...p, numId: '3' }, { ...p, numId: '3' }), 0);
+  const p = E.paragrafo('').p; assert.equal(p.antes, 14); assert.equal(p.depois, 14); assert.deepEqual(daFila([p]), [{ cima: 0, baixo: 14 }]); assert.equal(entre(p, p), 14); assert.equal(entre({ ...p, numId: '3' }, { ...p, numId: '3' }), 0);
   const q = E.paragrafo('<w:pPr><w:spacing w:before="240" w:beforeAutospacing="0"/></w:pPr>').p; assert.equal(q.antes, 12); assert.equal(q.depois, 14); assert.equal(E.paragrafo('<w:pPr><w:spacing w:afterAutospacing="0"/></w:pPr>').p.depois, 5, 'desligado volta ao número guardado');
   assert.equal(E.paragrafo('<w:pPr><w:spacing w:before="40"/></w:pPr>').p.antes, 14, 'ligado no estilo, o número do parágrafo não conta');
   assert.equal(lerEstilos({ estilos: S, ajustes: '<w:doNotUseHTMLParagraphAutoSpacing/>' }).paragrafo('').p.antes, 5); assert.equal(E.paragrafo('').p.antes, 14, 'um documento não muda o outro');

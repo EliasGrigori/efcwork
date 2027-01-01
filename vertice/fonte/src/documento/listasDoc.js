@@ -1,5 +1,6 @@
 /* Vértice Docs · Documento (v0.6.105): as listas da faixa do Documento (fontes, tamanhos, cores, margens, papéis).
    Arquivo sem dependências: a faixa usa sem carregar o editor (que vem à parte). */
+import { porExtenso } from './numeroExtenso.js';
 export const FONTES_DOC = ['Calibri', 'Calibri Light', 'Aptos', 'Arial', 'Cambria', 'Times New Roman', 'Verdana', 'Tahoma', 'Georgia', 'Courier New'];
 export const TAMANHOS_DOC = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
 /* "Cores padrão" do Word */
@@ -27,13 +28,16 @@ export const NUMEROS_DOC = [['decimal', '%1.', '1.  2.  3.'], ['decimal', '%1)',
 /* número de um nível da lista no formato do Word (1, a, i, A, I, 01) */
 export const romano = (n) => [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']].reduce((s, [v, l]) => { while (n >= v) { s += l; n -= v; } return s; }, '');
 const letra = (n) => { const k = Math.max(1, n); return String.fromCharCode(97 + ((k - 1) % 26)).repeat(Math.ceil(k / 26)); };
-export function numeroNo(n, fmt) {
+export function numeroNo(n, fmt, lingua) {
   switch (fmt) {
     case 'lowerLetter': return letra(n);
     case 'upperLetter': return letra(n).toUpperCase();
     case 'lowerRoman': return romano(n);
     case 'upperRoman': return romano(n).toUpperCase();
     case 'decimalZero': return n < 10 ? '0' + n : String(n);
+    case 'none': return '';
+    case 'numberInDash': return `- ${n} -`;
+    case 'ordinal': case 'cardinalText': case 'ordinalText': return porExtenso(n, fmt, lingua); /* v0.6.326 (D-297) */
     default: return String(n);
   }
 }

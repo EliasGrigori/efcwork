@@ -64,7 +64,7 @@ function aplicarP(o, pPr) {
   for (const [k, n] of [['espelhar', 'mirrorIndents'], ['semNumLinha', 'suppressLineNumbers'], ['semHifen', 'suppressAutoHyphens']]) { const x = filho(pPr, n); if (x) o[k] = liga(x); }
   const fr = filho(pPr, 'framePr'); if (fr) o.capitular = fr.a.dropCap && fr.a.dropCap !== 'none' ? { tipo: fr.a.dropCap, linhas: Number(fr.a.lines || 3), espaco: tw(fr.a.hSpace || 0) } : lerMoldura(fr.a); if (o.capitular && o.capitular.tipo === 'bloco') { o.moldura = o.capitular; o.capitular = null; } else o.moldura = null; /* v0.6.259: moldura de texto */
   const tb = filho(pPr, 'tabs');
-  if (tb) { let l = (o.tabs || []).slice(); for (const t of filhos(tb, 'tab')) { const pos = tw(t.a.pos); l = l.filter((x) => Math.abs(x.pos - pos) > 0.5); if (t.a.val !== 'clear') l.push({ pos, tipo: t.a.val || 'left', lider: t.a.leader || 'none' }); } o.tabs = l.sort((x, y) => x.pos - y.pos); }
+  if (tb) { let l = (o.tabs || []).slice(); for (const t of filhos(tb, 'tab').sort((a, b) => (b.a.val === 'clear') - (a.a.val === 'clear'))) { /* v0.6.326 (D-298): primeiro o que sai (o do estilo), depois o que entra: a tabulação nova a um fio da velha sumia */ const pos = tw(t.a.pos); l = l.filter((x) => Math.abs(x.pos - pos) > 0.5); if (t.a.val !== 'clear') l.push({ pos, tipo: t.a.val || 'left', lider: t.a.leader || 'none' }); } o.tabs = l.sort((x, y) => x.pos - y.pos); }
   return o;
 }
 
@@ -151,6 +151,8 @@ function w14(o, rPr, tema) {
 /** v0.6.154 (0.7.7a): os efeitos da janela Fonte na tela (o mesmo na medida das folhas e na impressão). Só o que difere da base. */
 const ENFASE = { dot: 'filled dot', comma: 'filled sesame', circle: 'open circle', underDot: 'filled dot' };
 const ESTILO_U = { double: 'double', dotted: 'dotted', dottedHeavy: 'dotted', dash: 'dashed', dashedHeavy: 'dashed', dashLong: 'dashed', dotDash: 'dashed', dotDotDash: 'dotted', wave: 'wavy', wavyHeavy: 'wavy', wavyDouble: 'wavy' };
+/** v0.6.326 (D-291): o Word só junta os pares de letras (AV, To) quando a fonte tem "Kerning para fontes" ligado, do tamanho marcado para cima */
+const temKern = (r) => !!(r && r.kern && (r.pt || 0) >= r.kern);
 export function cssEfeitos(r, base = {}) {
   let c = '';
   const dif = (k) => (r[k] || '') !== (base[k] || '');
@@ -176,11 +178,12 @@ export function cssEfeitos(r, base = {}) {
   if (dif('sombreamento') && !r.realce) c += `background-color:${r.sombreamento || 'transparent'};`;
   if (dif('borda')) c += r.borda ? 'outline:.75px solid currentColor;outline-offset:0;' : 'outline:none;';
   if (r.asia && (r.asia.juntar || r.asia.vertical)) c += r.asia.juntar ? 'display:inline-block;font-size:.5em;line-height:1;max-width:2.4em;white-space:normal;word-break:break-all;vertical-align:middle;text-align:center;' : 'display:inline-block;writing-mode:vertical-rl;text-orientation:upright;line-height:1;'; /* v0.6.169 */
+  if (temKern(r) !== temKern(base)) c += `font-kerning:${temKern(r) ? 'normal' : 'none'};`; /* v0.6.326 (D-291) */
   if (['lig', 'numEsp', 'numForma', 'conjEst', 'altCtx'].some(dif)) { /* v0.6.210: Recursos OpenType */
     const L = { standard: 'common-ligatures no-contextual', standardContextual: 'common-ligatures contextual', historicalDiscretional: 'no-common-ligatures historical-ligatures discretionary-ligatures', all: 'common-ligatures discretionary-ligatures historical-ligatures contextual' };
     const num = [{ lining: 'lining-nums', oldStyle: 'oldstyle-nums' }[r.numForma], { proportional: 'proportional-nums', tabular: 'tabular-nums' }[r.numEsp]].filter(Boolean).join(' ');
     const ff = [r.conjEst > 0 && `"ss${String(r.conjEst).padStart(2, '0')}" 1`, r.altCtx && '"calt" 1'].filter(Boolean).join(',');
-    c += `font-variant-ligatures:${L[r.lig] || 'normal'};font-variant-numeric:${num || 'normal'};font-feature-settings:${ff || 'normal'};`;
+    c += `font-variant-ligatures:${L[r.lig] || 'none'};font-variant-numeric:${num || 'normal'};font-feature-settings:${ff || 'normal'};`;
   }
   if (dif('enfase')) c += r.enfase ? `-webkit-text-emphasis:${ENFASE[r.enfase] || 'filled dot'};text-emphasis:${ENFASE[r.enfase] || 'filled dot'};${r.enfase === 'underDot' ? 'text-emphasis-position:under right;' : ''}` : 'text-emphasis:none;-webkit-text-emphasis:none;';
   return c;
@@ -212,10 +215,18 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '', ajustes = 
     else {
       cache.set(id, { p: { ...base.p }, r: { ...base.r } }); /* v0.6.263: estilo baseado nele mesmo (ou em roda) não trava */
       const pai = s.a && em(s, 'basedOn') ? doEstilo(em(s, 'basedOn').a.val) : { p: { ...base.p }, r: { ...base.r } };
-      r = { p: aplicarP({ ...pai.p }, filho(s, 'pPr')), r: aplicarR({ ...pai.r }, filho(s, 'rPr'), fontesTema) };
+      r = { p: recuoDaLista(aplicarP({ ...pai.p }, filho(s, 'pPr')), filho(s, 'pPr')), r: aplicarR({ ...pai.r }, filho(s, 'rPr'), fontesTema) };
     }
     cache.set(id, r);
     return r;
+  }
+  /* v0.6.326 (D-292): o recuo da lista vale a partir de onde a lista foi ligada (no estilo ou no parágrafo). O recuo escrito no mesmo lugar ou depois dele ganha, cada
+     lado por si: antes o do estilo era ignorado, e mexer só na margem esquerda tirava também o recuo pendurado. Fica à parte (esqL, primeiraL), porque sem lista ele não vale */
+  function recuoDaLista(o, pPr) {
+    const np = filho(pPr, 'numPr'), ind = filho(pPr, 'ind');
+    if (np) { const n = o.numId && o.numId !== '0' ? nums.get(o.numId) : null, lv = n && filhos(n, 'lvl').find((l) => Number(l.a.ilvl) === (o.nivel || 0)), q = lv ? aplicarP({}, filho(lv, 'pPr')) : {}; delete o.esqL; delete o.primeiraL; if (q.esq != null) o.esqL = q.esq; if (q.primeira != null) o.primeiraL = q.primeira; }
+    if (ind) { if ((ind.a.left ?? ind.a.start) != null) delete o.esqL; if (ind.a.hanging != null || ind.a.firstLine != null) delete o.primeiraL; }
+    return o;
   }
   /** v0.6.156 (0.7.7c): o estilo de caractere, do estilo-base até ele, por cima do formato do parágrafo */
   function estiloDeCaractere(id, o, visto = new Set()) {
@@ -226,7 +237,11 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '', ajustes = 
   /* numeração: numId → níveis do abstractNum */
   const nraiz = numeracao ? arvore(numeracao) : null;
   const abstratos = new Map(filhos(nraiz, 'abstractNum').map((a) => [a.a.abstractNumId, a]));
-  const nums = new Map(filhos(nraiz, 'num').map((n) => [n.a.numId, abstratos.get(em(n, 'abstractNumId')?.a.val)]));
+  /* v0.6.326 (D-294): o estilo de lista (numStyleLink aponta para quem tem os níveis) e o nível trocado só nesta lista (lvlOverride com o nível inteiro) */
+  const comNiveis = (a) => { const l = a && !filho(a, 'lvl') && em(a, 'numStyleLink'); return (l && [...abstratos.values()].find((x) => x !== a && filho(x, 'lvl') && em(x, 'styleLink')?.a.val === l.a.val)) || a; };
+  const comTrocas = (a, n) => { const t = new Map(filhos(n, 'lvlOverride').map((o) => filho(o, 'lvl')).filter(Boolean).map((l) => [l.a.ilvl, l])); if (!a || !t.size) return a; const ja = new Set(filhos(a, 'lvl').map((l) => l.a.ilvl)); return { ...a, k: [...a.k.map((x) => (x.n === 'lvl' && t.get(x.a.ilvl)) || x), ...[...t.values()].filter((l) => !ja.has(l.a.ilvl))] }; };
+  const absDe = new Map(filhos(nraiz, 'num').map((n) => [n.a.numId, em(n, 'abstractNumId')?.a.val])), lingua = em(pad, 'rPrDefault/rPr/lang')?.a.val || 'pt-BR';
+  const nums = new Map(filhos(nraiz, 'num').map((n) => [n.a.numId, comTrocas(comNiveis(abstratos.get(em(n, 'abstractNumId')?.a.val)), n)]));
   /* v0.6.108: "Definir valor da numeração" e "Reiniciar em 1" gravam <w:lvlOverride><w:startOverride> na num */
   const recomeca = new Map(filhos(nraiz, 'num').map((n) => [n.a.numId, new Map(filhos(n, 'lvlOverride').filter((o) => em(o, 'startOverride')).map((o) => [Number(o.a.ilvl), Number(em(o, 'startOverride').a.val)]))]));
   const contadores = new Map();
@@ -270,7 +285,7 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '', ajustes = 
       const pPr = pPrXml ? arvore(pPrXml) : null;
       const id = em(pPr, 'pStyle')?.a.val || padrao?.a.styleId || 'Normal';
       const e = doEstilo(id);
-      const p = aplicarP({ ...e.p, estilo: id }, pPr);
+      const p = recuoDaLista(aplicarP({ ...e.p, estilo: id }, pPr), pPr);
       /* v0.6.109: o rPr de dentro do pPr é só da marca do parágrafo (¶): vale para o parágrafo vazio, não para os trechos de texto */
       const r = { ...e.r }, rMarca = aplicarR({ ...e.r }, em(pPr, 'rPr'), fontesTema);
       if (p.numId && p.numId !== '0' && nums.get(p.numId) && !semNumero) {
@@ -278,16 +293,19 @@ export function lerEstilos({ estilos = '', numeracao = '', tema = '', ajustes = 
         if (lv) {
           const ind = em(lv, 'pPr/ind');
           const esq0 = em(pPr, 'ind');
-          if (ind && !esq0) { const q = aplicarP({}, filho(lv, 'pPr')); Object.assign(p, q); }
+          if (ind && !esq0) { const q = aplicarP({}, filho(lv, 'pPr')); delete q.esq; delete q.primeira; Object.assign(p, q); }
+          if (p.esqL != null) p.esq = p.esqL; if (p.primeiraL != null) p.primeira = p.primeiraL;
           /* v0.6.105: um contador por nível; subir de nível zera os de baixo; "%1.%2." usa o número de cada nível (1.1, 1.2...) */
           const niveis = filhos(nums.get(p.numId), 'lvl'), doNivel = (k) => niveis.find((l) => Number(l.a.ilvl) === k);
           const inicio = (k) => recomeca.get(p.numId)?.get(k) ?? Number(em(doNivel(k), 'start')?.a.val ?? 1);
-          const nv = p.nivel || 0, cont = contadores.get(p.numId) || [];
+          /* v0.6.326 (D-296): no Word a conta é da lista de base (abstractNum): duas listas da mesma base continuam a contagem, e o "começar em" vale na primeira vez que a lista aparece */
+          p.base = absDe.get(p.numId); const nv = p.nivel || 0, base0 = 'a' + (absDe.get(p.numId) ?? p.numId), cont = contadores.get(base0) || [];
+          if (!contadores.has('n' + p.numId)) { contadores.set('n' + p.numId, [1]); for (const k of (recomeca.get(p.numId) || new Map()).keys()) cont[k] = undefined; }
           cont[nv] = (cont[nv] ?? inicio(nv) - 1) + 1;
-          for (let k = nv + 1; k < 9; k++) cont[k] = undefined;
-          contadores.set(p.numId, cont);
-          const fmt = em(lv, 'numFmt')?.a.val, txt = em(lv, 'lvlText')?.a.val || '';
-          p.marcador = fmt === 'bullet' ? marca(txt) : txt.replace(/%(\d)/g, (_, d) => numeroNo(cont[d - 1] ?? inicio(d - 1), em(doNivel(d - 1), 'numFmt')?.a.val));
+          for (let k = nv + 1; k < 9; k++) { const r = em(doNivel(k), 'lvlRestart')?.a.val; if (r == null || nv < Number(r)) cont[k] = undefined; } /* "reiniciar a lista após" do nível (0 = nunca) */
+          contadores.set(base0, cont);
+          const legal = filho(lv, 'isLgl') && liga(filho(lv, 'isLgl')), fmt = em(lv, 'numFmt')?.a.val, txt = em(lv, 'lvlText')?.a.val || '';
+          p.marcador = fmt === 'bullet' ? marca(txt) : txt.replace(/%(\d)/g, (_, d) => numeroNo(cont[d - 1] ?? inicio(d - 1), legal && d - 1 < nv ? 'decimal' : em(doNivel(d - 1), 'numFmt')?.a.val, lingua));
           p.lista = fmt === 'bullet' ? 'marcadores' : 'numero';
           /* v0.6.112: a letra, a cor e o negrito do número ou do marcador (rPr do nível) e o alinhamento dele (lvlJc) */
           const lrPr = filho(lv, 'rPr');

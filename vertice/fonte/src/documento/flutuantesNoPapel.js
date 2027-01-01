@@ -2,15 +2,16 @@
    Cada pedaço de parágrafo é recortado nas linhas dele; quando o parágrafo quebra de uma folha para a outra, o desenho preso a ele
    (caixa de texto, foto, forma) saía cortado na altura das linhas. Aqui ele sai inteiro, só na folha em que está preso.
    As contas precisam das folhas medidas: elas ficam na página, invisíveis, só enquanto se mede. */
-import { ajustarCadeias } from './formasDoc.js';
+import { ajustarCadeias } from './formasDoc.js'; import { ajustarPendentes, temPendentes } from './tabsDoc.js';
 
 export function acertarFlutuantes(raiz) {
   const cortados = [...raiz.querySelectorAll('[data-cortado]')], cadeias = raiz.querySelector('[data-cadeia]');
-  if (!cortados.length && !cadeias) return;
+  const tabs = temPendentes(raiz); if (!cortados.length && !cadeias && !tabs) return;
   const css = raiz.style.cssText;
   raiz.style.setProperty('display', 'block', 'important');
   raiz.style.position = 'fixed'; raiz.style.left = '-30000px'; raiz.style.top = '0'; raiz.style.visibility = 'hidden';
   try {
+    if (tabs) ajustarPendentes(raiz); /* v0.6.326 (D-299): a tabulação centralizada ou à direita do cabeçalho e do rodapé saía no lugar padrão no papel e no PDF */
     for (const ped of cortados) {
       const r = ped.getBoundingClientRect(), anc = [...ped.querySelectorAll('.dc-ancora')].filter((a) => a.firstElementChild && !a.parentElement.closest('.dc-ancora'));
       const aqui = anc.map((a) => { const y = a.firstElementChild.getBoundingClientRect().top, q = ped.getAttribute('data-cortado'); return (q === 'ini' || y >= r.top - 1) && (q === 'fim' || y < r.bottom - 1); }); /* a folha em que o desenho começa */
