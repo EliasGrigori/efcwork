@@ -790,6 +790,7 @@ export function buscarComandos(texto, mod, max = 8) {
     if (sin.some((x) => x === q)) s += 40;
     if (sin.some((x) => x.includes(q))) s += 20;
     if (palavras.length > 1 && palavras.every((p) => nome.includes(p) || sin.some((x) => x.includes(p)))) s += 15;
+    if (s && c.cede && nome !== q && !sin.includes(q)) s = Math.max(1, s - 50); /* v0.6.338: comando novo não passa na frente do de sempre ("Filtro" abre o Filtro, não o Filtro Avançado) */
     if (s && !chegaNa(c, mod)) s += 5;
     return s;
   };
