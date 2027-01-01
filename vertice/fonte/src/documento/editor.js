@@ -12,7 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap, splitBlockAs, chainCommands, newlineInCode, createParagraphNear, liftEmptyBlock } from 'prosemirror-commands';
 import { esquema, paraPm, dePm, definirRazaoLinha, notaDaIlha } from './esquema.js';
 import { lerEstilos, lerPagina, familiaCss, varsLinha, cssParExtra, molduraDaFolha, pPrDoProximo, cssEfeitos } from './estilos.js'; import { numerosDaFolha, desenharNumeros } from './numerosLinha.js'; /* v0.6.157 */ import { tabsPlugin } from './tabsDoc.js'; /* v0.6.155 */
-import { comSombra, foraDaSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
+import { comSombra, foraDaSombra, lerTblp, presaNaFolha, temSombra, yNaFolha } from './tabelaFlut.js'; import { comecaNaLinhaNova, decosDoCorte, linhaReal, mascara, recortarTabela, tracosNoPapel, tracosDosCortes } from './tabelaParte.js'; /* v0.6.320 */
 import { quebrasNoMeio, vaosNoBloco, lugarNoBloco, medir, passosMedir, paginar, lerCabecalho, posDaLinha, desenharTabela, linhaSimples, PX, desenharCaixa, desenharParagrafo, definirNotas } from './paginar.js'; import { criarNotas } from './notasVista.js'; /* v0.6.148: notas de rodapé e de fim */
 import { alturaDe, desenharBlocosFolha } from './folhas.js';
 import { criarComandos } from './comandosDoc.js';
@@ -241,9 +241,10 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
               }
             }
           }
+          if (m.rl && m.rl.daGrade) alvoPm.n.forEach((t, off) => { if (t.isText && !t.marks.some((x) => x.type.name === 'formato')) decos.push(Decoration.inline(alvoPm.pos + 1 + off, alvoPm.pos + 1 + off + t.nodeSize, { style: `font-family:${familiaCss(m.r.fonte)};font-size:${m.r.pt}pt` })); }); /* v0.6.324 (D-272): com a grade de linhas, o texto sem formato próprio ficava do tamanho da maior letra do parágrafo */
           /* v0.6.113: tabela editável: o desenho da tabela medida (largura, recuo) e o de cada linha, célula e parágrafo */
           if (alvoPm.n.type.name === 'tabela') { attrs.style += ';' + m.el.style.cssText; decos.push(...decosDaTabela(alvoPm.n, alvoPm.pos, m.el)); }
-          if (pl) { attrs.style += m.solta && !m.capitular ? `;position:relative;left:${pl.x}pt` : m.tipo === 'tabela' ? `;position:relative;left:${pl.x + (m.x || 0)}pt;margin-left:0;margin-right:0` /* v0.6.322 (D-254): com mais de uma seção a tabela esticava até a largura da coluna e perdia o centro e o recuo */ : `;position:relative;left:${pl.x}pt;width:${pl.w}pt;box-sizing:border-box`; attrs['data-col'] = '1'; } /* v0.6.138: a coluna; v0.6.178: marcada (a Leitura Avançada junta numa coluna só) */
+          if (pl) { attrs.style += m.solta || (m.f && m.f.moldura) ? `;position:relative;left:${pl.x}pt` : m.tipo === 'tabela' ? `;position:relative;left:${pl.x + (m.x || 0)}pt;margin-left:0;margin-right:0` /* v0.6.322 (D-254): com mais de uma seção a tabela esticava até a largura da coluna e perdia o centro e o recuo */ : `;position:relative;left:${pl.x}pt;width:${pl.w}pt;box-sizing:border-box`; attrs['data-col'] = '1'; } /* v0.6.138: a coluna; v0.6.178: marcada (a Leitura Avançada junta numa coluna só) */
           const sc = m.tipo === 'p' && sectDoPPr(corpo.blocos[pedaco.bloco].pPr), seg = sc && SI.secoes[(SI.secaoDe[pedaco.bloco] ?? 0) + 1];
           if (seg) attrs['data-secao'] = NOME_SECAO[seg.tipo] || 'Próxima Página'; /* a marca da quebra de seção (com o ¶ ligado) */
           decos.push(Decoration.node(alvoPm.pos, alvoPm.pos + alvoPm.n.nodeSize, attrs));
@@ -259,7 +260,7 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
         el.className = 'dc-vao'; el.setAttribute('contenteditable', 'false'); el.style.height = vao + topo + 'pt';
         if (prox.bloco === pedaco.bloco && m.tipo === 'p') {
           const pm = posDaLinha(doc, m.el, m.linhas[prox.de].topo, larguraDe ? larguraDe(pedaco.bloco) : largura); /* v0.6.172: mede no lugar (a quebra no meio do parágrafo) */
-          const sp = doc.createElement('span'); sp.className = 'dc-vao'; sp.setAttribute('contenteditable', 'false'); sp.style.cssText = `display:block;height:${vao + topo}pt`;
+          const sp = doc.createElement('span'); sp.className = 'dc-vao'; sp.setAttribute('contenteditable', 'false'); sp.style.cssText = `display:block;height:${vao + topo - (comecaNaLinhaNova(alvoPm.n, pm) ? m.linhas[prox.de].altura : 0)}pt`;
           decos.push(Decoration.widget(alvoPm.pos + 1 + pm, sp, { side: -1, key: 'q' + k + ':' + (vao + topo).toFixed(1), ignoreSelection: true })); NVd(alvoPm.pos + 1 + pm);
         } else if (prox.bloco === pedaco.bloco && alvoPm.n.type.name === 'tabela') {
           const u = m.linhas[prox.de], rl = linhaReal(m, prox.de), alvoT = emTabela.get(pedaco.bloco), D = vao + topo + (prox.cab ? prox.altCab : 0);

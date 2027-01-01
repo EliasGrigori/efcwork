@@ -64,8 +64,9 @@ export const esquema = new Schema({
 /** estilo de tela de um trecho (o que o rPr muda por cima do parágrafo) */
 export function cssDoTrecho(r, base) {
   let c = '';
-  if (r.fonte !== base.fonte) c += `font-family:${familiaCss(r.fonte)};`;
-  if (r.pt !== base.pt || r.posicao) c += `font-size:${r.posicao ? r.pt * POSICAO_K : r.pt}pt;`;
+  const letra = r.fonte !== base.fonte || r.pt !== base.pt; /* v0.6.324 (D-268): os dois juntos: o parágrafo na tela pode estar com a letra da marca ¶ (1 pt), e o título com outra fonte sumia */
+  if (letra) c += `font-family:${familiaCss(r.fonte)};`;
+  if (letra || r.posicao) c += `font-size:${r.posicao ? r.pt * POSICAO_K : r.pt}pt;`;
   if (!!r.negrito !== !!base.negrito) c += `font-weight:${r.negrito ? 700 : 400};`;
   if (!!r.italico !== !!base.italico) c += `font-style:${r.italico ? 'italic' : 'normal'};`;
   const deco = [r.sublinhado && 'underline', r.tachado && 'line-through'].filter(Boolean).join(' ');

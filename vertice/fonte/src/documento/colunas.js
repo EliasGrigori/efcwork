@@ -7,7 +7,7 @@
    - a quebra de coluna leva o que vem depois para o alto da coluna seguinte (da última coluna, para a folha seguinte);
    - na tela (editor), cada bloco é posto na coluna dele por um deslocamento: o texto continua um só, em sequência.
    Documento de uma seção e uma coluna continua no paginar() de sempre (o editor só usa este quando precisa). */
-import { dividirLinha, fimDoTrecho } from './paginar.js';
+import { dividirLinha, fimDoTrecho, semPartirJuntas } from './paginar.js';
 
 /** cada pedaço: { bloco, de, ate, y, vao, col, x, w, sec, reg }. info: { secaoDe: [], secoes: [{ tipo, cols: { num, x, w, linha } }] } */
 export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
@@ -90,7 +90,8 @@ export function paginarSecoes(medidas, alturaCorpo, opcoes = {}, info) {
         if (n === 1 && i === 0 && resto > 1) n = 0;
         else if (resto - n === 1 && n > 1) n -= 1;
       }
-      if (i + n < L && m.tipo === 'tabela' && cols().num === 1) { const m2 = dividirLinha(medidas, k, i + n, altura() - h - (reservaCom(ex) - reservaCom(0)), nCab); if (m2) { m = m2; L = F = m.linhas.length; n += 1; } } /* v0.6.320 */
+      if (m.tipo === 'tabela' && i + n < L) n = semPartirJuntas(m.linhas, i, n);
+      if (i + n < L && m.tipo === 'tabela' && cols().num === 1 && !m.linhas[i + n].presa) { const m2 = dividirLinha(medidas, k, i + n, altura() - h - (reservaCom(ex) - reservaCom(0)), nCab); if (m2) { m = m2; L = F = m.linhas.length; n += 1; } } /* v0.6.320 */
       if (n === 0 && y <= topoReg + cabAqui + 0.001) n = Math.max(1, j - i);
       if (n > 0) {
         const cc = cols();
@@ -181,7 +182,7 @@ export function planoDoFluxo(folhas, medidas, { alturaPag, vaoFolhas, inicioFolh
         const ate = ini(px.q) + (px.p.de === 0 || (m && m.tipo === 'tabela') ? 0 : px.p.y);
         const h = Math.max(0, ate - fluxo);
         vaoFim.set(k, h);
-        fluxo += h;
+        fluxo += h + (px.p.de > 0 && px.p.cab ? px.p.altCab || 0 : 0); /* v0.6.324 (D-273): o cabeçalho repetido da tabela também ocupa lugar: o que vinha depois dela descia */
       }
     });
   });

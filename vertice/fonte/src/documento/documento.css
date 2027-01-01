@@ -598,8 +598,8 @@ html[data-caneta-estilo="double"] .ribbon [data-menu-faixa="estiloCanetaDoc"] sv
 .dc-coms-cel .dc-bal-acoes .btn.ic { width: 44px; height: 44px; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .dc-bal, .dc-bal-acoes { transition: none; } }
 /* v0.6.145 (0.7.5b): Controlar Alterações. O modo vem do editor (data-rev-modo); a mesma regra vale na medida (revisaoModo.js) */
-.dc-texto[data-rev-modo="simples"] .dc-rev-del, .dc-texto[data-rev-modo="nenhuma"] .dc-rev-del, .dc-texto[data-rev-modo="todas"]:not([data-rev-tipos*="i"]) .dc-rev-del { display: none; }
-.dc-texto[data-rev-modo="original"] .dc-rev-ins { display: none; }
+.dc-texto[data-rev-modo="simples"] .dc-rev-del, .dc-texto[data-rev-modo="nenhuma"] .dc-rev-del, .dc-texto[data-rev-modo="todas"]:not([data-rev-tipos*="i"]) .dc-rev-del { display: none !important; } /* v0.6.324 (D-267): a figura excluída (flutuante) continuava na tela */
+.dc-texto[data-rev-modo="original"] .dc-rev-ins { display: none !important; }
 .dc-texto[data-rev-modo="todas"][data-rev-tipos*="i"] .dc-rev-ins { color: var(--rev-cor); text-decoration: underline; text-decoration-color: var(--rev-cor); }
 .dc-texto[data-rev-modo="todas"][data-rev-tipos*="i"] .dc-rev-del { color: var(--rev-cor); text-decoration: line-through; text-decoration-color: var(--rev-cor); }
 .dc-texto p.dc-rev-par { position: relative; }

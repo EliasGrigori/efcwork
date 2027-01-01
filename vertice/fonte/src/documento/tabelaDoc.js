@@ -156,9 +156,9 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
     const linha = doc.createElement('tr');
     const h = em(l.trPr, 'trHeight');
     if (h && Number(h.a.val)) linha.style.height = tw(h.a.val) + 'pt'; /* "pelo menos" (o padrão do Word); "exata" corta abaixo */
-    const exata = h && h.a.hRule === 'exact';
+    const exataLin = h && h.a.hRule === 'exact';
     const tc = em(l.trPr, 'tblHeader'); if (tc && tc.a.val !== '0' && tc.a.val !== 'false') linha.setAttribute('data-cab', ''); /* v0.6.118: repete no alto de cada folha */
-    { const cs = em(l.trPr, 'cantSplit'); if (exata || (cs && !/^(0|false|off)$/.test(cs.a.val || ''))) linha.setAttribute('data-inteira', ''); } /* v0.6.320: não se divide entre folhas */
+    { const cs = em(l.trPr, 'cantSplit'); if (exataLin || (cs && !/^(0|false|off)$/.test(cs.a.val || ''))) linha.setAttribute('data-inteira', ''); } /* v0.6.320: não se divide entre folhas */
     if (l.vao > 0) { const v = doc.createElement('td'); v.className = 'dc-vao-ini'; v.colSpan = l.vao; linha.appendChild(v); } /* v0.6.293: a linha que começa depois das outras */
     l.cel.forEach((o, k) => {
       if (o.junta) return;
@@ -167,6 +167,8 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
       if (o.span > 1) td.colSpan = o.span;
       if (o.linhas > 1) td.rowSpan = o.linhas;
       const ult = i + (o.linhas || 1) - 1;
+      /* v0.6.324 (D-275): a célula mesclada para baixo que começa numa linha de altura exata vai até o fim das linhas dela (no papel o texto era cortado na altura da 1ª) */
+      const hs = mapa.slice(i, ult + 1).map((x) => em(x.trPr, 'trHeight')), exata = exataLin && hs.every((x) => x && x.a.hRule === 'exact'), altEx = exata ? hs.reduce((a, x) => a + tw(x.a.val), 0) : 0;
       const bC = bordas(filho(o.tcPr, 'tcBorders'));
       const tipos = tiposDe(i, ult, o.col, o.span), dE = tipos.length ? doEstiloNa(tipos, i, ult, o.col, o.span) : { b: {} };
       const lado = {
@@ -183,9 +185,9 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
       const escrita = dir === 'tbRl' || dir === 'tbRlV' ? ';writing-mode:vertical-rl' : dir === 'btLr' ? ';writing-mode:sideways-lr' : '';
       td.style.cssText = LADOS.map((k) => `border-${k}:${lado[k] || 'none'}`).join(';')
         + `;padding:${m.top}pt ${m.right}pt ${m.bottom}pt ${m.left}pt;vertical-align:${va === 'center' ? 'middle' : va === 'bottom' ? 'bottom' : 'top'}`
-        + (fundo ? `;background:${fundo}` : '') + (exata ? `;height:${tw(h.a.val)}pt;overflow:hidden` : '') + escrita + (rtl ? ';direction:ltr' : '');
+        + (fundo ? `;background:${fundo}` : '') + (exata ? `;height:${altEx}pt;overflow:hidden` : '') + escrita + (rtl ? ';direction:ltr' : '');
       const caixa = exata ? doc.createElement('div') : td;
-      if (exata) { caixa.style.cssText = `max-height:${tw(h.a.val)}pt;overflow:hidden`; td.appendChild(caixa); }
+      if (exata) { caixa.style.cssText = `max-height:${altEx}pt;overflow:hidden`; td.appendChild(caixa); }
       const largCel = (cols.slice(o.col, o.col + o.span).reduce((a, b) => a + b, 0) || larg / nCol) - m.left - m.right;
       filhosBrutos(bruto, o.tc.dentroIni, o.tc.dentroFim).filter((f) => f.nome !== 'w:tcPr').forEach((f0, j) => (f0.nome === 'w:sdt' || f0.nome === 'w:customXml' ? blocosDe(bruto, f0.ini, f0.fim) : [f0]).forEach((f) => { /* v0.6.263: controle dentro da célula */
         if (f.nome === 'w:p') {

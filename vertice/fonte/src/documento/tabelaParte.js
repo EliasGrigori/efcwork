@@ -23,12 +23,17 @@ function lerLinha(doc, t, r, { linhasDe }) {
   return { cels };
 }
 
+/** v0.6.324 (D-271): o pedaço que não se edita começa com a quebra de linha: depois do vão ela abria mais uma linha vazia */
+export const comecaNaLinhaNova = (par, pos) => { const n = pos <= par.content.size ? par.nodeAt(pos) : null; return !!n && !n.isText && /^\n[^\n]/.test(String((n.attrs && n.attrs.texto) || '')); };
+/* v0.6.324 (D-269): entre dois parágrafos da célula o navegador usa o maior dos espaços; com o vão no meio, passava a somar os dois */
+const margemJunta = (el) => { const a = el && el.previousElementSibling; return a ? Math.max(0, Math.min(num(getComputedStyle(a).marginBottom), num(getComputedStyle(el).marginTop)) / PX) : 0; };
+
 /** o corte da linha r: ini = a 1ª linha de texto de cada célula neste pedaço (null = do começo); sala = a altura que sobra na folha.
     → { h1, h2, fim, lugares } (h1 o pedaço que fica, h2 o que passa) ou null, se não dá para dividir aqui */
 export function cortarLinha(doc, t, r, ini, sala, F) {
   const c = lerLinha(doc, t, r, F); if (!c) return null;
   const { h1, h2, fim } = escolher(c.cels, ini, sala) || {}; if (!fim) return null;
-  const lugares = c.cels.map((x, q) => { const s = ini ? ini[q] : 0, e = fim[q], L = x.linhas; if (e >= L.length) return null; const u = L[e], f = s ? x.f1 : x.f0; return { k: x.k, j: u.j, sub: u.sub, tab: !!u.tab, pos: u.sub && !u.tab ? F.posDaLinha(doc, u.el, u.topo) : 0, desce: h1 + x.f1 - f - (u.y0 - L[s].y0) }; });
+  const lugares = c.cels.map((x, q) => { const s = ini ? ini[q] : 0, e = fim[q], L = x.linhas; if (e >= L.length) return null; const u = L[e], f = s ? x.f1 : x.f0; return { k: x.k, j: u.j, alt: u.y1 - u.y0, sub: u.sub, tab: !!u.tab, pos: u.sub && !u.tab ? F.posDaLinha(doc, u.el, u.topo) : 0, desce: h1 + x.f1 - f - (u.y0 - L[s].y0) - (u.sub || u.tab ? 0 : margemJunta(u.el)) }; });
   const janelas = c.cels.map((x, q) => ({ resto: fim[q] < x.linhas.length ? x.linhas[fim[q]].y0 - x.linhas[0].y0 + x.f0 - x.f1 : Infinity })); /* quanto do texto da célula já ficou para trás, para o papel */
   return { h1, h2, fim, lugares, janelas, tracos: c.cels.map((x) => ({ x: x.x, w: x.w, bt: x.bt, bb: x.bb })) };
 }
@@ -75,7 +80,7 @@ export function decosDoCorte(doc, node, pos, r, c, D, chave) {
   const out = []; let p = pos + 1; for (let i = 0; i < r && i < node.childCount; i++) p += node.child(i).nodeSize; const linha = node.child(r); if (!linha) return out;
   linha.forEach((cel, off, k) => {
     const pC = p + 1 + off; out.push(Decoration.node(pC, pC + cel.nodeSize, { style: 'vertical-align:top' })); const l = c.lugares.find((x) => x && x.k === k); if (!l || l.j >= cel.childCount) return;
-    let q = pC + 1; for (let i = 0; i < l.j; i++) q += cel.child(i).nodeSize; const filho = cel.child(l.j), h = l.desce + D, id = `${chave}:${k}:${h.toFixed(1)}`;
+    let q = pC + 1; for (let i = 0; i < l.j; i++) q += cel.child(i).nodeSize; const filho = cel.child(l.j), h = l.desce + D - (l.sub && filho.type.name === 'paragrafo' && comecaNaLinhaNova(filho, l.pos) ? l.alt : 0), id = `${chave}:${k}:${h.toFixed(1)}`;
     const vao = (tag) => { const v = doc.createElement(tag); v.className = 'dc-vao'; v.setAttribute('contenteditable', 'false'); v.style.cssText = `display:${tag === 'tr' ? 'table-row' : 'block'};height:${h}pt;border:0`; return v; };
     if (l.tab && l.sub && filho.type.name === 'tabela') { q += 1; for (let i = 0; i < l.sub && i < filho.childCount; i++) q += filho.child(i).nodeSize; out.push(Decoration.widget(q, vao('tr'), { side: -1, key: id, ignoreSelection: true })); return; }
     if (l.sub && filho.type.name === 'paragrafo') out.push(Decoration.widget(q + 1 + l.pos, vao('span'), { side: -1, key: id, ignoreSelection: true })); else out.push(Decoration.widget(q, vao('div'), { side: -1, key: id, ignoreSelection: true }));

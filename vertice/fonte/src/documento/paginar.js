@@ -84,7 +84,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
   if (GRADE && f.linha.tipo === 'auto' && f.grade !== false && !vazio) {
     let maior = rl, hm = linhaSimples(doc, rl.fonte, rl.pt);
     for (const it of p.itens) if (it.tipo === 'texto' && it.texto) { const rr = E.trecho(r, it.rPr), h = linhaSimples(doc, rr.fonte, rr.pt); if (h > hm + 0.01) { hm = h; maior = rr; } }
-    if (maior !== rl) { rl = { ...rl, fonte: maior.fonte, pt: maior.pt }; naGrade = true; }
+    if (maior !== rl) { rl = { ...rl, fonte: maior.fonte, pt: maior.pt, daGrade: true }; naGrade = true; }
   }
   let lh = f.linha.tipo === 'auto' ? linhaSimples(doc, rl.fonte, rl.pt) * f.linha.mult : f.linha.pt;
   /* v0.6.169: com a grade de linhas, cada linha ocupa um número inteiro de linhas da grade (como o Word, "Ajustar à grade" ligado) */
@@ -143,7 +143,7 @@ export function desenharParagrafo(doc, p, E, numero = FOLHA || (() => '1'), imag
   else if (/\n\s*$/.test(el.textContent) && !/\S/.test(el.textContent.slice(el.textContent.lastIndexOf('\n')))) el.appendChild(doc.createTextNode('​'));
   tabsDepois(el, f); /* v0.6.257 (D-126) */
   if (p.corpo === 'bloco') for (const t of ['page', 'column']) if (terminaEmQuebra(p, t)) el.setAttribute('data-qb-fim', t);
-  return { el, f, r, rl: proprio || naGrade ? rl : vazio && pr.rMarca && p.itens.length ? pr.rMarca : null }; /* v0.6.122: o parágrafo só com desenho flutuante tem a letra da marca ¶ na tela, como na medida (o vazio de verdade fica como era) */
+  return { el, f, r, rl: proprio || naGrade ? rl : vazio && pr.rMarca ? pr.rMarca : null }; /* v0.6.122: o parágrafo só com desenho flutuante tem a letra da marca ¶ na tela, como na medida; v0.6.324 (D-270): o vazio também (a linha fininha entre duas tabelas aparecia alta) */
 }
 
 /** v0.6.121 (S1 da v0.6.120): o que vai dentro da caixa de texto do Word (parágrafos e tabelas do w:txbxContent) */
@@ -157,6 +157,8 @@ export function desenharCaixa(doc, xml, E, larguraPt, imagem = null) {
   return d;
 }
 
+/** a altura do texto de uma célula (pt), com as margens de dentro */
+function alturaDoConteudo(td) { const cs = getComputedStyle(td), a = td.firstElementChild, z = td.lastElementChild; return a ? (z.getBoundingClientRect().bottom - a.getBoundingClientRect().top + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) / PX : 0; }
 /** tabela (ilha) desenhada só para ver e medir: linhas, células e o texto de cada parágrafo */
 /** v0.6.109: a tabela agora é desenhada em tabelaDoc.js (grade, células juntas, bordas, recuo, altura das linhas) */
 export function desenharTabela(doc, bruto, E, larguraPt, opcoes = {}) {
@@ -260,7 +262,7 @@ function posDaLinhaMedida(doc, el, topo) {
   const visita = (no) => {
     for (const f of no.childNodes) {
       if (f.nodeType === 1 && f.hasAttribute('data-marcador')) continue;
-      if (f.nodeType === 1 && f.hasAttribute('data-um')) { const q = f.getBoundingClientRect(); if ((q.top - base) / PX >= topo - 1) return pos; pos += 1; continue; }
+      if (f.nodeType === 1 && f.hasAttribute('data-um')) { const q = (f.textContent === '\n' && f.getClientRects()[0]) || f.getBoundingClientRect(); if ((q.top - base) / PX >= topo - 1) return pos; pos += 1; continue; } /* v0.6.324 (D-271): a quebra de linha fica na linha que ela termina */
       if (f.nodeType === 3) {
         /* v0.6.172: procura a letra pela metade (não letra por letra): o texto todo do nó antes da linha só soma */
         const idx = []; for (let i = 0; i < f.data.length; i++) if (f.data[i] !== '\u200b') idx.push(i);
@@ -323,7 +325,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
     if (caixa.firstChild && (novaFolha || !(fimFlut > 0 && fimFluxo < fimFlut - 0.5))) { caixa.replaceChildren(); fimFlut = -1; fimFluxo = 0; }
     const flut = b.tipo === 'ilha' && b.nome === 'w:tbl' && !(ocultos && ocultos.has(i)) ? tabelaSolta(b, i) : null; if (flut) return flut;
     const yRelDe = yRel && yRel.size ? (bruto) => yRel.get(i + '|' + bruto) : null;
-    const fluxo0 = fimFluxo, temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && RE_FLUT.test(desenhoDe(it.bruto)));
+    const fluxo0 = fimFluxo, temFlut = b.tipo === 'p' && b.itens.some((it) => it.bruto && (RE_FLUT.test(desenhoDe(it.bruto)) || /<w10:wrap\b/.test(it.bruto)));
     const naSombra = fimFlut > 0 && fimFluxo < fimFlut - 0.5;
     const r = medirBloco(b, i, temFlut || naSombra, yRelDe, naSombra && ultimo ? ultimo.depois || 0 : null);
     if (r && r.el && r.el.parentNode === caixa) {
@@ -367,6 +369,7 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
       const tops = [...t.rows].map((tr) => (tr.getBoundingClientRect().top - base) / PX), fimT = t.getBoundingClientRect().height / PX; if (tops.length) tops[0] = 0;
       const linhas = [...t.rows].map((tr, k) => ({ topo: tops[k], altura: (k + 1 < tops.length ? tops[k + 1] : fimT) - tops[k], texto: tr.textContent })); /* v0.6.324 (D-264): com o espaço entre as células e a borda de fora, que a soma das linhas não contava */
       if (larguraDe) caixa.style.width = largura + 'pt';
+      for (const td of t.querySelectorAll('td[rowspan]')) { const tr = td.parentElement; if (tr.closest('table') !== t || td.rowSpan < 2) continue; const r0 = tr.rowIndex, c = alturaDoConteudo(td); let soma = 0; for (let q = r0 + 1; q < Math.min(linhas.length, r0 + td.rowSpan); q++) { soma += linhas[q - 1].altura; if (soma < c - 1) linhas[q].presa = true; else break; } }
       const cab = [...t.rows].findIndex((tr) => !tr.hasAttribute('data-cab')); /* v0.6.118: as linhas de cabeçalho que repetem (do alto, seguidas) */
       const m = { i, tipo: 'tabela', el: t, linhas, antes: 0, depois: 0, x: xTab, cab: cab < 0 ? 0 : cab, cortar: cortadora(doc, t, w) };
       if (chave) cache.set(chave, m);
@@ -388,8 +391,8 @@ export function* passosMedir(doc, corpo, E, pag, opcoes = {}) {
       for (const p of ps.length ? ps : [{ pPr: '', itens: [{ tipo: 'texto', texto: textoVisivel(b.bruto), rPr: '' }] }]) { if (p.tabela) { if (E.fotografar) E.fotografar(p.tabela); el.appendChild(desenharTabela(doc, p.tabela, E, w, { modo: opcoes.modo || 15, imagem })); continue; } const d = desenharParagrafo(doc, { ...p, tipo: 'p', corpo: 'bloco' }, E, undefined, imagem); f = f || d.f; el.appendChild(d.el); }
     }
     if (depoisAnterior != null) el.style.marginTop = Math.max(depoisAnterior, f.antes || 0) + 'pt';
-    if (larguraDe) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
-    caixa.appendChild(el); if (b.tipo !== 'p') ajustarPendentes(el);
+    if (larguraDe && !(f && (f.capitular || f.moldura))) { el.style.width = w + 'pt'; el.style.boxSizing = 'border-box'; }
+    caixa.appendChild(el); ajustarPendentes(el);
     if (b.tipo === 'p' && f.tabs && f.tabs.length) ajustarTabsDom(el, f); /* v0.6.155: as tabulações do parágrafo (com o texto já na caixa) */
     const marcadorLarg = b.tipo === 'p' ? larguraDoMarcador(el, f) : null;
     f = f || { antes: 0, depois: 0 };
@@ -437,6 +440,8 @@ export function quebrasNoMeio(itens) {
 /** até que linha vai o pedaço que começa em i: a próxima quebra dentro do bloco, ou o fim. Sem colunas, a quebra de coluna no meio do parágrafo só muda de linha */
 export const fimDoTrecho = (linhas, i, colunas = false) => { for (let q = i + 1; q < linhas.length; q++) if (linhas[q].quebra === 'page' || (colunas && linhas[q].quebra)) return q; return linhas.length; };
 
+/** v0.6.324 (D-274): a célula mesclada para baixo com texto mais alto que as linhas que ficaram nesta folha perdia o resto no papel: as linhas dela vão juntas para a folha seguinte */
+export function semPartirJuntas(linhas, i, n) { let k = n; while (k > 0 && linhas[i + k] && linhas[i + k].presa) k--; return k; }
 /** distribui as linhas nas folhas. opcoes.antesNoTopo: o Word tira o espaço antes no alto da folha? */
 export function paginar(medidas, alturaCorpo, opcoes = {}) {
   /* regras medidas no Word (WordCraft, layout-parity.md e flow.rs, MIT/Apache):
@@ -501,7 +506,8 @@ export function paginar(medidas, alturaCorpo, opcoes = {}) {
         if (n === 1 && i === 0 && resto > 1) n = 0; /* órfã: 1 linha sozinha no pé da folha */
         else if (resto - n === 1 && n > 1) n -= 1; /* viúva: 1 linha sozinha no alto da folha seguinte */
       }
-      if (i + n < L && m.tipo === 'tabela') { const m2 = dividirLinha(medidas, k, i + n, alturaCorpo - h - reservaCom(ex), nCab); if (m2) { m = m2; L = F = m.linhas.length; n += 1; } }
+      if (m.tipo === 'tabela' && i + n < L) n = semPartirJuntas(m.linhas, i, n);
+      if (i + n < L && m.tipo === 'tabela' && !m.linhas[i + n].presa) { const m2 = dividirLinha(medidas, k, i + n, alturaCorpo - h - reservaCom(ex), nCab); if (m2) { m = m2; L = F = m.linhas.length; n += 1; } }
       if (n === 0 && y === cabAqui) n = Math.max(1, j - i); /* não cabe nem numa folha vazia: vai assim mesmo */
       if (n > 0) {
         /* o 1º pedaço que foi parar no alto de uma folha nova não leva o espaço antes (como o LibreOffice; o Word pode deixar parte:
