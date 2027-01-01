@@ -242,7 +242,9 @@ export function criarEditor(alvo, conteudo, { aoMudar, podeEditar = () => true, 
           const attrs = { style: m.solta && !m.capitular ? '' : `margin-top:${pl ? pl.mt : pedaco.vao}pt` };
           if (m.tipo === 'p') {
             const f = m.f, r0 = m.rl ? { ...m.r, fonte: m.rl.fonte, pt: m.rl.pt } : m.r; /* v0.6.120 (D-93): a letra da marca ¶ quando todo o texto tem letra própria */
-            const r = semRisco(alvoPm.n, r0), lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
+            const r = semRisco(alvoPm.n, r0), risco = r !== r0 ? `text-decoration:${[r0.sublinhado && 'underline', (r0.tachado || r0.tachadoDuplo) && 'line-through'].filter(Boolean).join(' ')};` : '', semMarca = risco + (r0.oculto ? 'display:var(--dc-oculto,none);' : ''); /* o texto sem formato próprio fica com o do estilo */
+            if (semMarca) alvoPm.n.forEach((t, o) => { if (t.isText && !t.marks.some((x) => x.type.name === 'formato')) decos.push(Decoration.inline(alvoPm.pos + 1 + o, alvoPm.pos + 1 + o + t.nodeSize, { style: semMarca })); });
+            const lh = f.linha.tipo === 'minima' ? 'normal' : (m.el.style.lineHeight || 'normal');
             attrs.style += ';' + cssDoParagrafo(f, r, lh) + ';' + cssParExtra(f, m.junta, pl ? pl.mt : pedaco.vao); /* v0.6.155: bordas, sombreamento, capitular */
             if (f.marcador) {
               attrs['data-marcador'] = f.marcador; attrs.style += `;--dc-mw:${m.marcadorLarg != null ? m.marcadorLarg : -(f.primeira || 0)}pt`;

@@ -29,3 +29,5 @@ papel/amostra-folha-de-rosto.docx
 papel/amostra-smartart-foto.docx
 papel/amostra-espacos.docx
 papel/amostra-sumario-longo.docx
+papel/amostra-listas.docx
+papel/amostra-rodape-tabulacao.docx

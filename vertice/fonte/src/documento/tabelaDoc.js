@@ -193,7 +193,7 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
       filhosBrutos(bruto, o.tc.dentroIni, o.tc.dentroFim).filter((f) => f.nome !== 'w:tcPr').forEach((f0, j) => (f0.nome === 'w:sdt' || f0.nome === 'w:customXml' ? blocosDe(bruto, f0.ini, f0.fim) : [f0]).forEach((f) => { /* v0.6.263: controle dentro da célula */
         if (f.nome === 'w:p') {
           const pp = lerParagrafo(bruto, f);
-          const dp = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo, tipos.map((tp) => cond.tipos.get(tp)))), el = dp.el; fila.push(dp);
+          const vazioP = !pp.itens.length, dp = desenharParagrafo(doc, pp, E, undefined, imagem, comEstiloDaTabela(E, pp.pPr, estilo, tipos.map((tp) => cond.tipos.get(tp)))), el = dp.el; fila.push({ el, f: dp.f, vazio: vazioP });
           el.setAttribute('data-f', j);
           /* v0.6.120 (D-93): no texto em pé, o recuo do parágrafo vai ao longo da linha (em cima e embaixo), não dos lados */
           if (escrita) { const s = el.style; s.paddingInlineStart = s.paddingLeft; s.paddingInlineEnd = s.paddingRight; s.paddingLeft = '0pt'; s.paddingRight = '0pt'; }
@@ -202,9 +202,10 @@ function desenharTabela1(doc, bruto, E, larguraPt, desenharParagrafo, { modo = 1
         } else if (f.nome === 'w:tbl') {
           const sub = bruto.slice(f.ini, f.fim);
           if (E.fotografar) E.fotografar(sub); /* v0.6.120 (D-93): a tabela de dentro fica ilha no editor e é desenhada de novo na tela */
-          const td2 = desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }); td2.setAttribute('data-f', j); caixa.appendChild(td2); fila.push({ el: td2 }); /* v0.6.236: a de dentro também se edita */
+          const td2 = desenharTabela(doc, sub, E, largCel, desenharParagrafo, { modo, imagem }); td2.setAttribute('data-f', j); caixa.appendChild(td2); fila.push({ el: td2, tab: true }); /* v0.6.236: a de dentro também se edita */
         }
       }));
+      { const u = fila[fila.length - 1], a = fila[fila.length - 2]; if (u && u.vazio && a && a.tab) { u.el.style.height = '0pt'; u.f = null; } } /* v0.6.326 (D-301): o parágrafo vazio que o Word exige depois da tabela de dentro não ocupa lugar na célula */
       porEspacos(fila, E.somaEspaco); if (escrita) for (const { el: { style: s } } of fila) { s.marginBlockStart = s.marginTop; s.marginBlockEnd = s.marginBottom; s.marginInline = '0'; }
       if (exata && caixa.querySelector('.dc-ancora > *')) { caixa.style.overflow = 'visible'; td.style.overflow = 'visible'; } /* v0.6.280: a altura exata corta o texto, não o desenho flutuante (o cartão de visita saía pela metade no papel) */
       linha.appendChild(td);

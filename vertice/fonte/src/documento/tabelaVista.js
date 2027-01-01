@@ -23,7 +23,7 @@ function doParagrafo(pe) {
 const GUARDADO = new WeakMap();
 export function decosDaTabela(node, pos, el) {
   const g = GUARDADO.get(node);
-  const dec = ([a, b, at]) => (b === 'vao' ? Decoration.widget(pos + a, (v) => { const td = v.dom.ownerDocument.createElement('td'); td.className = 'dc-vao-ini'; td.colSpan = at; td.setAttribute('contenteditable', 'false'); return td; }, { side: -1, ignoreSelection: true, key: 'vao' + at }) : Decoration.node(pos + a, pos + b, at));
+  const dec = ([a, b, at, naLinha]) => (naLinha ? Decoration.inline(pos + a, pos + b, at) : b === 'vao' ? Decoration.widget(pos + a, (v) => { const td = v.dom.ownerDocument.createElement('td'); td.className = 'dc-vao-ini'; td.colSpan = at; td.setAttribute('contenteditable', 'false'); return td; }, { side: -1, ignoreSelection: true, key: 'vao' + at }) : Decoration.node(pos + a, pos + b, at));
   if (g && g.el === el) return g.specs.map(dec);
   const specs = calcularDecos(node, el);
   GUARDADO.set(node, { el, specs });
@@ -51,10 +51,12 @@ function calcularDecos(node, el) {
       cel.forEach((par, offP, j) => {
         if (par.type.name === 'tabela') { /* v0.6.236: a tabela de dentro, do mesmo jeito */
           const te = td.querySelector(`:scope > table[data-f="${j}"], :scope > div > table[data-f="${j}"]`), p0 = pC + 1 + offP; if (!te) return;
-          out.push([p0, p0 + par.nodeSize, { style: te.style.cssText }]); for (const [a, b, at] of calcularDecos(par, te)) out.push([p0 + a, b === 'vao' ? b : p0 + b, at]); return;
+          out.push([p0, p0 + par.nodeSize, { style: te.style.cssText }]); for (const [a, b, at, nl] of calcularDecos(par, te)) out.push([p0 + a, b === 'vao' ? b : p0 + b, at, nl]); return;
         }
         if (par.type.name !== 'paragrafo') return;
         const pe = td.querySelector(`:scope > [data-f="${j}"], :scope > div > [data-f="${j}"]`);
+        const risco = pe && pe.getAttribute('data-risco'), pP = pC + 1 + offP; /* v0.6.326 (D-300): o sublinhado e o riscado do estilo, na célula: no texto que não tem formato próprio */
+        if (risco) par.forEach((t, o) => { if (t.isText && !t.marks.some((x) => x.type.name === 'formato')) out.push([pP + 1 + o, pP + 1 + o + t.nodeSize, { style: risco }, true]); });
         if (pe) out.push([pC + 1 + offP, pC + 1 + offP + par.nodeSize, pe.hasAttribute('data-some') ? { ...doParagrafo(pe), class: 'dc-p-some' } /* v0.6.324 (D-282): o texto excluído (ou oculto) da célula não deixa uma linha vazia na tela: a linha excluída da tabela some, como no papel */ : doParagrafo(pe)]);
       });
     });
