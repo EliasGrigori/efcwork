@@ -8,7 +8,7 @@ import { svgDaImagem } from './imagemAparencia.js';
 import { eixo, largPadrao, altPadrao, estiloDe, mescladas, mesclaEm } from './modelo.js';
 import { textoCelula } from './grade.js';
 import { objetosDaAba } from './objetos.js';
-import { folgaDoDesenho, svgDaForma } from './formas.js'; import { visiveis } from './organizar.js'; /* v0.6.337 */
+import { folgaDoDesenho, semDicaSa, svgDaForma } from './formas.js'; import { visiveis } from './organizar.js'; /* v0.6.337 */
 import { dadosDaFaixa, faixaDoResumo } from './graficos.js';
 import { TEMA_CLARO, svgDoGrafico } from './desenhoGrafico.js';
 import { barraDeDados, temBarras, iconeCondicional, temIcones } from './regras.js'; /* v0.6.177: e os ícones */
@@ -73,7 +73,7 @@ export function fonteImpressao(c, motor, idA, nomeArquivo) {
       return { ...o, svg: svgDoGraficoDoLivro(c, motor, idA, o.g, { w: o.w, h: o.h }) };
     }
     /* v0.6.8 (Grok): o texto das formas também vai como texto (invisível, por cima da imagem) para dar para pesquisar no PDF */
-    if (o.tipo === 'forma') {
+    if (o.tipo === 'forma') { o = semDicaSa(o); /* v0.6.341 */
       const ll = lerLigadoDe(c, motor, idA);
       const texto = (o.partes || []).map((pp) => (pp.texto && pp.texto.ligado ? ll(pp.texto.ligado) || '' : pp.texto && pp.texto.pars ? pp.texto.pars.map((q) => (q.runs || []).map((r) => r.t || '').join('')).join(' ') : '')).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
       return { ...o, svg: svgDaForma(o, Math.max(1, o.w), Math.max(1, o.h), { lerLigado: ll, uid: 'imp' + o.id }), ...(texto ? { textoOculto: texto.slice(0, 500) } : {}) };

@@ -37,7 +37,7 @@ import { usarTabelaViva } from './tabelaUi.jsx';
 import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */ import { corDoFiltro } from './linhasFiltradas.js'; /* v0.6.97 */
 import { atalhoDe, fazerAtalho } from './atalhos.js';
 import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirLinhaDoTempo, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */ import { abrirDinamica, VistaDinamica } from './dinamicaVista.jsx'; import { bloqueioDaDinamica, naDinamica, quantasDinamicas, AVISO_DIN } from './dinamicaGuarda.js'; /* v0.6.226 */ import { ehFxResumo, fxDoResumo } from './graficos.js'; import { chaveDaRef, dinsDaAba, refDaCelula } from './dinamicasVarias.js'; /* v0.6.233 */ import { posDaSeg } from './segmentacao.js'; /* v0.6.228 */
-import { lerImagem } from './imagem.js';
+import { lerImagem } from './imagem.js'; import * as CO from './copiarObjetos.js'; /* v0.6.341 */
 import { TEMA_CLARO, TEMA_ESCURO } from './desenhoGrafico.js';
 import { areaClara } from '../nucleo/temaCwork.js';
 import { JanelaGrafico, GraficoView, BarraGrafico } from './graficosUi.jsx';
@@ -1483,6 +1483,7 @@ export function Planilha({ arquivo, cx }) {
       if (o && (k === 'Delete' || k === 'Backspace')) { ev.preventDefault(); excluirObjeto(o); return; }
       if (o && (k === 'Enter' || k === 'F2')) { ev.preventDefault(); abrirObjeto(o); return; }
       if (k === 'Escape') { setObjSel(null); return; }
+      if (ctrl && !ev.shiftKey && !ev.altKey && k.toLowerCase() === 'd' && !somenteLeitura) { ev.preventDefault(); CO.duplicarEscolhidos(tObj()); return; } /* v0.6.341 */
       if (!ctrl && k.length > 1 && k !== 'Shift' && k !== 'Control' && k !== 'Alt' && k !== 'Meta') setObjSel(null);
     }
     if (k === 'ArrowDown' && ev.altKey && listaDaCelula(aba, sel.ativa.l, sel.ativa.c)) { ev.preventDefault(); abrirLista(); return; }
@@ -1585,7 +1586,7 @@ export function Planilha({ arquivo, cx }) {
     const marca = Math.random().toString(36).slice(2); let dar, r = null; const pronto = new Promise((ok) => { dar = ok; });
     lerAosPoucos({ n, fazendo: recortar ? 'Recortando…' : 'Copiando…', passos: (cc) => passosCopiaCompleta({ c: cc, abaId, lim, motor, marca, so }), depois: (x) => { r = x; x.clip.recortar = !!recortar; x.clip.txt = x.tsv.length < 2e6 ? x.tsv.replace(/\r/g, '').replace(/\n+$/, '') : null; clipInterno = x.clip; if (n <= 20000) mandarCopia(x.clip); dar(x); } });
     if (!r) clipInterno = null; /* o de antes não vale mais enquanto este fica pronto */
-    setCopia(lim); return { r, pronto, marca, n };
+    CO.esquecerObjetos(); setCopia(lim); return { r, pronto, marca, n };
   };
 
   /* v0.6.316: colar várias linhas por cima da lista filtrada escreve também nas escondidas (como no Excel): avisa */
@@ -1639,10 +1640,12 @@ export function Planilha({ arquivo, cx }) {
       setSel({ ativa: { l: r.area.l1, c: r.area.c1 }, faixas: [r.area] }); if (avisarEscondidas(r.area, linhasTx.length)) return; const a = avisosDaColagem(r); if (a) cx.avisar(a, { ic: 'aviso' }); else if (rica && modo === 'tudo' && rica.comEstilo && (rica.mesc.length || rica.linhas.some((l) => l.some((x) => x.rt || (x.e && Object.keys(x.e).length))))) cx.avisar('Colado com a formatação de lá.', { ic: 'colar', acao: { rotulo: 'Só os valores', fazer: () => { cx.executar('editar.desfazer'); setTimeout(() => colarRef.current({ html, texto, modo: 'valores', zero: zero || undefined }), 60); } } });
     } });
   };
-  const colarRef = useRef(null); colarRef.current = colarDados;
+  const colarRef = useRef(null), saiuRef = useRef(false); colarRef.current = colarDados;
 
+  /* v0.6.341: copiar e colar gráficos, imagens e formas; colar foto (copiarObjetos.js) */
+  const tObj = () => ({ c, abaId, motor, ex: { linhas, colunas }, fichaId: ficha.id, objs, escolhidos, ativa: sel.ativa, somenteLeitura, cx, gravarObjs, escolherObjs, setCopia, esquecerCelulas: () => { clipInterno = null; mandarCopia(null); }, inserirFoto: (f) => { imagemAlvo.current = null; receberImagem({ target: { files: [f] } }); } });
   const aoCopiar = (ev, recortar = false) => {
-    if (editRef.current) return;
+    if (editRef.current) return; if (CO.copiarEscolhidos(tObj(), recortar, ev)) return;
     const m = montarCopia(recortar);
     if (!m) return;
     ev.preventDefault(); const txt = `${m.n} ${m.n === 1 ? 'célula' : 'células'}`, disse = () => cx.avisar(`${recortar ? 'Recortado' : 'Copiado'}: ${txt}. Cole com Ctrl+V (vale também no Excel).`, { ic: recortar ? 'recortar' : 'copiar' });
@@ -1652,7 +1655,7 @@ export function Planilha({ arquivo, cx }) {
   };
   const aoColar = (ev) => {
     if (editRef.current) return;
-    ev.preventDefault();
+    ev.preventDefault(); if (CO.colarComoObjeto(tObj(), ev.clipboardData)) return;
     colarDados({ html: ev.clipboardData.getData('text/html'), texto: ev.clipboardData.getData('text/plain') });
   };
 
@@ -2614,6 +2617,7 @@ export function Planilha({ arquivo, cx }) {
   };
 
   const copiarPorBotao = async (recortar) => {
+    if (CO.copiarEscolhidos(tObj(), recortar)) return;
     const m = montarCopia(recortar);
     if (!m) return;
     const r = m.r; if (!r) await escreverDepois(m.pronto); else try {
@@ -2628,15 +2632,16 @@ export function Planilha({ arquivo, cx }) {
     const N = navigator.clipboard; if (!N) return null;
     try {
       if (N.read) { let itens; try { itens = await N.read({ unsanitized: ['text/html'] }); } catch (e) { if (e && e.name === 'NotAllowedError') throw e; itens = await N.read(); } /* sem limpar: o formato do Excel vem inteiro (é lido só como texto) */
-        for (const it of itens) { const de = async (t) => (it.types.includes(t) ? (await it.getType(t)).text() : ''), html = await de('text/html'), texto = await de('text/plain'); if (html || texto) return { html, texto }; } }
+        for (const it of itens) { const de = async (t) => (it.types.includes(t) ? (await it.getType(t)).text() : ''), html = await de('text/html'), texto = await de('text/plain'); const tf = it.types.find((q) => /^image\//.test(q)), foto = tf ? new File([await it.getType(tf)], 'imagem-colada.png', { type: tf }) : null; if (html || texto || foto) return { html, texto, foto }; } }
       if (N.readText) { const texto = await N.readText(); return texto ? { html: '', texto } : null; }
     } catch { /* sem permissão */ }
     return null;
   };
   const ehDaqui = (de) => { const m = /data-efc="([^"]+)"/.exec(de.html || ''), lim = (t) => String(t || '').replace(/\r/g, '').replace(/\n+$/, ''); return !!clipInterno && (m ? m[1] === clipInterno.marca : clipInterno.txt != null && lim(de.texto) === clipInterno.txt); };
   const colarPorBotao = async (modo) => {
+    if (!clipInterno && CO.temObjetos()) { const de = saiuRef.current ? await lerDaArea() : null; if (!de || CO.objetosDe(de)) { CO.colarObjetos(tObj(), CO.objetosGuardados()); return; } CO.esquecerObjetos(); }
     if (clipInterno && !clipInterno.saiu) { colarDados({ modo }); return; }
-    const de = await lerDaArea(); if (de && !ehDaqui(de)) { colarRef.current({ ...de, modo }); return; }
+    const de = await lerDaArea(); if (de && CO.colarComoObjeto(tObj(), { ...de, files: de.foto ? [de.foto] : [] })) return; if (de && !ehDaqui(de)) { colarRef.current({ ...de, modo }); return; }
     if (clipInterno) { clipInterno.saiu = false; colarRef.current({ modo }); return; }
     cx.avisar('O navegador não deixou ler a área de transferência. Use Ctrl+V (ou segure na célula e escolha Colar).', { ic: 'info' });
   };
@@ -2646,7 +2651,7 @@ export function Planilha({ arquivo, cx }) {
     if (clipInterno && !clipInterno.saiu) { if (clipInterno.recortar) { cx.avisar('Depois de Recortar só dá para Colar (como no Excel). Use Copiar para o Colar Especial.', { ic: 'info' }); return; } abre(clipInterno); return; }
     const de = await lerDaArea(); if (de && !ehDaqui(de)) { lerClip(de, abre); return; } if (clipInterno && !clipInterno.recortar) { clipInterno.saiu = false; abre(clipInterno); return; } abre(null);
   };
-  useEffect(() => { const sai = () => { if (clipInterno) clipInterno.saiu = true; }; window.addEventListener('blur', sai); return () => window.removeEventListener('blur', sai); }, []);
+  useEffect(() => { const sai = () => { saiuRef.current = true; if (clipInterno) clipInterno.saiu = true; }; window.addEventListener('blur', sai); return () => window.removeEventListener('blur', sai); }, []);
 
   /* ---------- registro no app (faixa, busca Ctrl+K, status) ---------- */
   const buscar = (q) => {
@@ -3108,6 +3113,8 @@ export function Planilha({ arquivo, cx }) {
     });
   };
 
+  const trataRef = useRef(null); trataRef.current = trata;
+  const aoMenuObjeto = (ev) => { ev.preventDefault(); const el = ev.target.closest('[data-obj]'), o = el && objs.find((q) => q.id === el.getAttribute('data-obj')); if (!o) { aoMenuContexto(ev); return; } const ja = escolhidos.has(o.id), t = { ...tObj(), ...(ja ? {} : { escolhidos: OG.comGrupo(objs, [o.id]) }) }; if (!ja) setObjSel(o.id); setMenu({ x: ev.clientX, y: ev.clientY, itens: CO.menuDoObjeto(t, o, { abrir: abrirObjeto, trata: (id) => setTimeout(() => trataRef.current(id), 0), colar: () => colarPorBotao('tudo'), excluir: excluirObjeto }) }); }; /* v0.6.341 */
   const aoMenuContexto = (ev) => {
     ev.preventDefault();
     if (editRef.current) return;
@@ -3421,7 +3428,7 @@ export function Planilha({ arquivo, cx }) {
         )}
         {/* assinaturas sobre a grade (v0.4.5) */}
         {objs.length > 0 && !painelAtivo && (
-          <div className="pl-objs" style={{ left: G.hw, top: G.hh, width: Math.max(0, tam.W - G.hw), height: Math.max(0, tam.H - G.hh) }}>
+          <div className="pl-objs" onContextMenu={aoMenuObjeto} style={{ left: G.hw, top: G.hh, width: Math.max(0, tam.W - G.hw), height: Math.max(0, tam.H - G.hh) }}>
             {OG.visiveis(objs).flatMap((o) => pedacosDoObjeto(o, G, arrObj && (arrObj.id === o.id || (arrObj.moveu && arrObj.modo === 'mover' && escolhidos.has(o.id))))).map((o) => { /* v0.6.46 (D-75): pedaços na parte congelada */
               const base = o._r || retDoObjeto(o, G);
               const r = arrObj && arrObj.id === o.id ? { x: arrObj.x, y: arrObj.y, w: arrObj.w, h: arrObj.h } : arrObj && arrObj.moveu && arrObj.modo === 'mover' && escolhidos.has(o.id) && escolhidos.has(arrObj.id) ? { ...base, x: base.x + arrObj.x - arrObj.r0.x, y: base.y + arrObj.y - arrObj.r0.y } : base;

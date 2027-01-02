@@ -6,7 +6,7 @@ import { xmlDaAparencia } from '../imagemAparencia.js';
 import { xmlDoGraficoObjeto, frameDoGrafico, comFormasDoGrafico, lerFaixaDoLivro, NS_A, NS_R, NS_XDR } from './graficosXlsx.js';
 import { xmlDoCx, frameDoCx, REL_CX } from './cxXlsx.js'; import { coresCx, estiloCx, nomeador } from './cxPartes.js';
 import { gravarForma, formaDoBotao, ancoraXml } from './formasXlsx.js';
-import { formaSemMudanca } from '../formas.js'; import { comGrupos } from './grupoXlsx.js';
+import { formaSemMudanca } from '../formas.js'; import { comGrupos, lugarNaFolha } from './grupoXlsx.js';
 import { letraCol, lerChave } from '../ref.js';
 import { textoCelula } from '../grade.js';
 
@@ -104,7 +104,7 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
       ancoras.push(ancoraComPainel(ancoraXml(aba, o, ehEq(o.eq) ? blocoDoExcel(o, novoId(), pic) : pic), o)); /* v0.6.339: a equação vai de verdade */
       continue;
     }
-    if (o.saE && !o.sa && saIntacto(o)) { const e = limparEstado(o.saE); if (e) { cacheImg.nSa = (cacheImg.nSa || 0) + 1; const sa = smartArtParaExcel(c, { ...o, saE: e }, cacheImg.nSa, novoId(), novoRel); ancoras.push(ancoraComPainel(ancoraXml(aba, o, sa.quadro), o)); rels.push(...sa.rels.map((r) => ({ ...r, tipoInteiro: r.tipo }))); diagramas.push(...sa.partes); formas++; continue; } } /* v0.6.339 */
+    if (o.saE && !o.sa && saIntacto(o)) { const e = limparEstado(o.saE); if (e) { cacheImg.nSa = (cacheImg.nSa || 0) + 1; const sa = smartArtParaExcel(c, { ...o, saE: e }, cacheImg.nSa, novoId(), novoRel, lugarNaFolha(aba, o)); ancoras.push(ancoraComPainel(ancoraXml(aba, o, sa.quadro), o)); rels.push(...sa.rels.map((r) => ({ ...r, tipoInteiro: r.tipo }))); diagramas.push(...sa.partes); formas++; continue; } } /* v0.6.339 */
     const f = o.tipo === 'botao' ? formaDoBotao(o) : o;
     const doGrupo = dentroDe.get(o.id) || {};
     const r = gravarForma(f, { aba, nomeDaAba, novoId, novoRel, novaMidia, lerLigado, graficoDoGrupo: (k) => (doGrupo[k] ? parteDoGrafico(doGrupo[k]) : null) });

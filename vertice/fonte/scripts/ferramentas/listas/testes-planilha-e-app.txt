@@ -213,3 +213,5 @@ testar-excel6
 testar-excel6-cel
 testar-modos
 testar-modos-cel
+testar-copiar-objeto
+testar-copiar-objeto-cel

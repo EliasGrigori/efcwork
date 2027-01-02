@@ -13,7 +13,7 @@ import { lerMinis } from '../minigraficos.js'; import { lerFotos, lerFundo } fro
 import { lerDinamicas } from './dinamicaXlsx.js'; import { lerCenarios, porTabelasDeDados } from './hipotesesXlsx.js'; /* v0.6.239 */ import { lerIntervalos, lerPasta } from '../protecao.js'; /* v0.6.240 */ import { descerNoTexto, moldeDe } from '../molde.js'; /* v0.6.241 */
 import { lerZip } from './zip.js'; import { lerVista } from '../vistaXl.js'; /* v0.6.177 */
 import { atributos, tags, tag, desescapar, textoRico } from './xml.js';
-import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js'; import { lerRico } from '../ricoCelula.js';
+import { lerTema, lerEstilos, corDe, comEstiloProprio } from './estilos.js'; import { lerRico, rtNoTrecho } from '../ricoCelula.js';
 import { RX_SO_DINAMICA, tirarPrefixos, trocarTabelas, porPrefixos } from './formulas.js';
 import { chave, letraCol, lerChave, numCol, MAX_LIN, MAX_COL } from '../ref.js';
 import { larguraDoDigito, pxDaLargura } from './larguraDigito.js';
@@ -140,6 +140,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   let estilos = [{}];
   const ponte = est.xfs.map((e) => { const r = indiceEstilo(estilos, e); estilos = r.estilos; return r.s; });
   /* v0.6.14 (D-46): célula sem s="" usa o estilo 0 do arquivo (o "Normal"), que pode ter letra 10 ou "centralizado no meio" */
+  const rtVa = (v, xf) => (est.va && est.va[+xf] && typeof v === 'string' && v ? rtNoTrecho(v, null, 0, v.length, est.xfs[+xf] || {}, (e) => ({ ...e, va: est.va[+xf] }), (est.fonteBase && est.fonteBase.nome) || 'Calibri') || undefined : undefined); /* v0.6.341 (L-210 d): a célula inteira em sobrescrito */
   const sDe = (xf) => (xf == null ? ponte[0] || 0 : ponte[+xf] || 0);
   const nfDe = (s) => (s ? estilos[s].nf : null);
 
@@ -399,7 +400,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
             let rt; if (!so && dentro.length > 7) { const t = dentro.slice(3, -4); if (tv === 's') { v = textos[+t] ?? ''; if (ricos.size) rt = ricos.get(+t); } else if (tv === undefined || tv === 'n') { const n = Number(t); v = Number.isFinite(n) ? n : desescapar(t); } else if (tv === 'str') v = desescapar(t); else if (tv === 'b') v = t === '1' || t === 'true'; else v = { e: desescapar(t).trim() }; } else if (!so) { if (tv === 's') v = textos[0] ?? ''; else if (tv === 'str') v = ''; else if (tv === 'b') v = false; else if (tv === 'e') v = { e: '' }; }
             const s = sDe(mr[3]); if (typeof v === 'number' && date1904 && ehFormatoData(nfDe(s))) v += 1462;
             if (v !== undefined && v !== '') { temValor = true; if (!L.oculta) temVisivel = true; }
-            if (v !== undefined || s) L.cells.push({ k: +mr[2] === r + 1 ? mr[1] + mr[2] : undefined, c, s, v, rt }); continue;
+            if (v !== undefined || s) L.cells.push({ k: +mr[2] === r + 1 ? mr[1] + mr[2] : undefined, c, s, v, rt: rt || (est.va ? rtVa(v, mr[3]) : undefined) }); continue;
           }
           const ca = atributos(bruto);
           let c;
@@ -420,6 +421,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
             else if (tv === 'd') { const d = Date.parse(/T/.test(t) && !/(?:Z|[+-]\d\d:?\d\d)$/i.test(t.trim()) ? t.trim() + 'Z' : t); /* v0.6.261 (D-144): sem fuso no arquivo é a hora escrita; antes saía com 3 horas a mais */ v = Number.isFinite(d) ? d / 86400000 + 25569 : desescapar(t); } else if (t !== '') { const n = Number(t); v = Number.isFinite(n) ? n : desescapar(t); }
           }
           if (typeof v === 'number' && date1904 && ehFormatoData(nfDe(x.s))) v += 1462;
+          if (est.va && !x.rt) x.rt = rtVa(v, ca.s); /* v0.6.341 */
           /* fórmula */
           const fm = dentro.indexOf('<f') >= 0 ? /<f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/f>)/.exec(dentro) : null;
           let f = null;

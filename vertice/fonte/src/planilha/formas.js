@@ -678,3 +678,6 @@ export function assinaturaForma(o, { estavel = false } = {}) {
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36) + ':' + s.length;
 }
+
+/** v0.6.341 (D-335): o "[Texto]" dos lugares vazios do SmartArt ajuda na tela, mas não sai no papel, no PDF nem na figura copiada. */
+export const semDicaSa = (o) => (o && o.saE ? { ...o, partes: (o.partes || []).map((p) => (p.texto && p.texto.pars && p.texto.pars.map((q) => (q.runs || []).map((r) => r.t || '').join('')).join('').trim() === '[Texto]' ? { ...p, texto: { ...p.texto, pars: p.texto.pars.map((q) => ({ ...q, runs: [] })) } } : p)) } : o);

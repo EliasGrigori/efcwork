@@ -117,7 +117,7 @@ export function lerEstilos(xml, tema, caixas = null) { /* caixas: v0.6.333, os n
     const u = val('u');
     return {
       b: sim('b'), i: sim('i'), st: sim('strike'), u: u === true || (u && u !== 'none'),
-      tam: parseFloat(val('sz')) || null, nome: val('name'), cor: cor(d, 'color'),
+      tam: parseFloat(val('sz')) || null, nome: val('name'), cor: cor(d, 'color'), va: (/^(super|sub)script$/.exec(val('vertAlign')) || [])[1], /* v0.6.341 */
     };
   });
   const base = fontes[0] || { nome: 'Calibri', tam: 11 };
@@ -198,9 +198,10 @@ export function lerEstilos(xml, tema, caixas = null) { /* caixas: v0.6.333, os n
   /* v0.6.333: os estilos de célula feitos pela pessoa (os do próprio Excel têm builtinId) */
   const brutosE = tags(tag(xml, 'cellStyleXfs')?.dentro || '', 'xf'), estCel = [];
   for (const s of tags(tag(xml, 'cellStyles')?.dentro || '', 'cellStyle')) { const nome = String(s.a.name || '').trim(); if (s.a.builtinId != null || s.a.hidden === '1' || !nome || nome.length > 60 || !brutosE[+s.a.xfId] || estCel.length >= 60 || estCel.some((q) => q.nome.toLowerCase() === nome.toLowerCase())) continue; const e = lerXf(brutosE[+s.a.xfId]); if (Object.keys(e).some((k) => e[k] && k !== 'fonte')) estCel.push({ nome, e }); }
+  const va = fontes.some((f) => f.va) ? tags(tag(xml, 'cellXfs')?.dentro || '', 'xf').map((x) => (fontes[+(x.a.fontId || 0)] || {}).va) : null; /* v0.6.341: sobrescrito ou subscrito na célula inteira */
   if (!xfs.length) xfs.push({});
   const dxfs = tags(tag(xml, 'dxfs')?.dentro || '', 'dxf').map((d) => lerDxf(d.dentro, cor));
-  return { xfs, fonteBase: { nome: base.nome || 'Calibri', tam: base.tam || 11 }, fmts, dxfs, corFn: cor, tabProprias: lerTabProprias(xml, cor), estCel };
+  return { xfs, va, fonteBase: { nome: base.nome || 'Calibri', tam: base.tam || 11 }, fmts, dxfs, corFn: cor, tabProprias: lerTabProprias(xml, cor), estCel };
 }
 
 /* ---------- v0.6.58 (D-17): estilos de tabela PRÓPRIOS do arquivo (tableStyles + dxf) ----------

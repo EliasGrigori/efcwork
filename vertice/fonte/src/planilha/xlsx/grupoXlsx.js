@@ -3,6 +3,8 @@
 import { altLin, largCol } from '../modelo.js'; import { ancoraMais, ancoraXml, elementoDaAncora } from './formasXlsx.js';
 const EMU = 9525, MARCA = 'Grupo do Vértice Docs', e = (n) => Math.round(n * EMU);
 const anda = (aba, a, b, tam) => { let s = 0; for (let i = Math.min(a, b); i < Math.max(a, b); i++) s += Math.max(0, tam(aba, i)); return a <= b ? s : -s; };
+/** onde o objeto está na folha, em px (o LibreOffice põe o SmartArt por aqui, e não pela âncora) */
+export const lugarNaFolha = (aba, o) => ({ x: anda(aba, 0, o.c, largCol) + o.dx, y: anda(aba, 0, o.l, altLin) + o.dy });
 /** ancoras: as do desenho; donos[k] = o objeto da âncora k. Devolve a lista com os grupos montados. */
 export function comGrupos(ancoras, donos, aba, novoId) {
   const por = new Map(); donos.forEach((o, k) => { if (o && o.grp) { if (!por.has(o.grp)) por.set(o.grp, []); por.get(o.grp).push(k); } }); const fora = new Set(), troca = new Map();
