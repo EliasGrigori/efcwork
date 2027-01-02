@@ -1,8 +1,9 @@
 /* v0.6.343: campo de endereço com botão de recolher, e a barra de apontar */
 .cc-campo { position: relative; display: block; width: 100%; min-width: 0; flex: 1 1 auto; }
 .cc-campo > input, .cc-campo > textarea { width: 100%; padding-right: 40px; box-sizing: border-box; }
+.cc-campo > textarea ~ .cc-botao { top: 1px; translate: none; }
 .cc-campo > textarea { resize: none !important; overflow: auto; min-height: 38px; line-height: 1.4; }
-.cc-botao { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--r-ctl, 8px); background: transparent; color: var(--muted); cursor: pointer; }
+.cc-botao { position: absolute; right: 2px; top: 50%; translate: 0 -50%; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--r-ctl, 8px); background: transparent; color: var(--muted); cursor: pointer; }
 .cc-botao:hover { background: var(--surface-2); color: var(--text); }
 .cc-botao svg { width: 18px; height: 18px; }
 /* apontando: a tela de trás fica nítida e a grade recebe o mouse; o resto do app espera */
@@ -11,12 +12,12 @@ body.apontando .fundo::before { display: none; }
 body.apontando .fundo > .janela { pointer-events: auto; }
 body.apontando :is(.topbar, .ribbon, .tabs, .rail, .navcel, .gaveta, .efl-gaveta, .pl-fx, .pl-status, .pl-aba-nova) { pointer-events: none; }
 body.apontando .pl-objs { pointer-events: none; } body.apontando .pl-objs * { pointer-events: none !important; }
-body.ap-janela-some .fundo > .janela { opacity: 0; pointer-events: none; transition: opacity var(--dur-1, 120ms); }
+body.ap-janela-some .fundo > .janela { opacity: 0; pointer-events: none; }
 .cc-barra { position: fixed; z-index: 400; left: 50%; top: 76px; transform: translateX(-50%); width: min(620px, calc(100vw - 20px)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-jan, 14px); background: var(--surface); color: var(--text); box-shadow: var(--sh-jan, 0 12px 40px rgba(0, 0, 0, .3)); }
 .cc-nome { font-weight: 650; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-valor { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 10px; border: 1px solid var(--accent, var(--border)); border-radius: var(--r-ctl, 8px); font-variant-numeric: tabular-nums; }
 .cc-valor i { color: var(--muted); font-style: normal; }
 .cc-dica { grid-column: 1 / -1; color: var(--muted); display: none; }
-@media (pointer: coarse) { .cc-dica { display: block; } .cc-botao { width: 40px; height: 40px; right: 2px; top: 2px; } .cc-campo > input, .cc-campo > textarea { padding-right: 46px; } }
+@media (pointer: coarse) { .cc-dica { display: block; } .cc-botao { width: 44px; height: 44px; right: 0; } .cc-campo > input, .cc-campo > textarea { padding-right: 48px; } }
 @media (max-width: 700px) { .cc-barra { top: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); } .cc-nome { max-width: 110px; } }
 @media (max-width: 480px) { .rg-abas { width: 100%; } .rg-abas .rg-aba { flex: 1 1 auto; padding: 6px 6px; font-size: 12.5px; } }
