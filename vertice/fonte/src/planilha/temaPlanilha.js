@@ -1,6 +1,7 @@
 /* Vértice Docs · Planilha (v0.6.336): Layout da Página › Temas, Cores e Fontes, como no Excel. Trocar o tema muda as cores que vêm do tema
    (e os tons delas) nas células, tabelas, gráficos, formas e regras de cor; a cor escolhida fora do tema fica como está.
    Conta pura, sem tela: devolve as mudanças de uma vez (um Desfazer volta tudo). */
+import { assinaturaForma, formaSemMudanca } from './formas.js'; import { EFEITOS, comEfeitos, efeitosAtuais } from '../documento/temasDoc.js';
 import { CORES, FONTES, TEMAS, comCores, comFontes, comTema, temaAtual } from '../documento/temasDoc.js';
 import { aplicarTint } from './xlsx/estilos.js';
 import { coresDoTema } from './tabelaEstilo.js';
@@ -31,9 +32,21 @@ export function trocarCores(x, f) {
 }
 export const temaDaPlanilha = (c) => temaAtual(c.temaXml || TEMA_XML);
 /** os nomes de agora, pelas cores e fontes que valem (o nome escrito no arquivo nem sempre diz a verdade) */
-export function nomesAtuais(c) { const t = temaDaPlanilha(c), ac = [1, 2, 3, 4, 5, 6].map((i) => t.cores['accent' + i]).join(), cores = NOMES_CORES.find((n) => [1, 2, 3, 4, 5, 6].map((i) => CORES[n]['accent' + i]).join() === ac && CORES[n].dk2 === t.cores.dk2) || '', fontes = NOMES_FONTES.find((n) => FONTES[n][0] === t.maior && FONTES[n][1] === t.menor) || ''; return { cores, fontes, tema: (TEMAS[t.nome] && TEMAS[t.nome][0] === cores && TEMAS[t.nome][1] === fontes && t.nome) || NOMES_TEMAS.find((n) => TEMAS[n][0] === cores && TEMAS[n][1] === fontes) || '' }; }
+export function nomesAtuais(c) { const t = temaDaPlanilha(c), ac = [1, 2, 3, 4, 5, 6].map((i) => t.cores['accent' + i]).join(), cores = NOMES_CORES.find((n) => [1, 2, 3, 4, 5, 6].map((i) => CORES[n]['accent' + i]).join() === ac && CORES[n].dk2 === t.cores.dk2) || '', fontes = NOMES_FONTES.find((n) => FONTES[n][0] === t.maior && FONTES[n][1] === t.menor) || ''; return { efeitos: efeitosAtuais(c.temaXml || TEMA_XML), cores, fontes, tema: (TEMAS[t.nome] && TEMAS[t.nome][0] === cores && TEMAS[t.nome][1] === fontes && t.nome) || NOMES_TEMAS.find((n) => TEMAS[n][0] === cores && TEMAS[n][1] === fontes) || '' }; }
+/* v0.6.340: os efeitos do tema (sombra e brilho) nas formas que seguem o tema; reflexo e sombra de dentro vão no arquivo e aparecem no Excel */
+export const NOMES_EFEITOS = Object.keys(EFEITOS);
+export function efeitoDoTema(xml, i, cor) {
+  const l = [...((/<a:effectStyleLst>([\s\S]*?)<\/a:effectStyleLst>/.exec(xml || '') || [])[1] || '').matchAll(/<a:effectStyle>([\s\S]*?)<\/a:effectStyle>/g)], x = (l[i - 1] || [])[1] || '', at = (q, n) => +(new RegExp(`\\s${n}="(-?\\d+)"`).exec(q || '') || [])[1] || 0, al = (q) => (at((/<a:alpha\b[^>]*>/.exec(q) || [''])[0], 'val') || 100000) / 100000, s = /<a:outerShdw\b[^>]*>[\s\S]*?<\/a:outerShdw>/.exec(x), g = /<a:glow\b[^>]*>[\s\S]*?<\/a:glow>/.exec(x), o = {};
+  if (s) o.sombra = { cor: '#000000', alfa: al(s[0]), blur: at(s[0], 'blurRad') / 12700, dist: at(s[0], 'dist') / 12700, dir: at(s[0], 'dir') / 60000 }; if (g) o.brilho = { cor: cor || '#4472c4', alfa: al(g[0]), raio: at(g[0], 'rad') / 12700 }; return Object.keys(o).length ? o : undefined;
+}
+function mudarEfeitos(c, nome) {
+  const xml = c.temaXml || TEMA_XML, novo = comEfeitos(xml, nome); if (novo === xml) return { mud: {} }; const mud = { 'conteudo.temaXml': novo };
+  for (const id of c.ordem) { const objs = c.abas[id].objs; if (!objs || !objs.some((o) => o.partes && o.partes.some((p) => p.efT))) continue; mud[`conteudo.abas.${id}.objs`] = objs.map((o) => { if (!o.partes || !o.partes.some((p) => p.efT)) return o; const n = { ...o, partes: o.partes.map((p) => { if (!p.efT) return p; const { efeito, ...r } = p, e = efeitoDoTema(novo, p.efT, p.preench && p.preench.cor); void efeito; return e ? { ...r, efeito: e } : r; }) }; return formaSemMudanca(o) ? { ...n, xoSig: assinaturaForma(n, { estavel: true }) } : n; }); }
+  return { mud };
+}
 /** o = { tema } ou { cores } ou { fontes } (os nomes). → { mud, cores: quantas coisas mudaram de cor } */
 export function mudarTema(c, o) {
+  if (o.efeitos) return mudarEfeitos(c, o.efeitos);
   const xml = c.temaXml || TEMA_XML, novo = o.tema ? comTema(xml, o.tema) : o.cores ? comCores(xml, o.cores) : comFontes(xml, o.fontes); if (novo === xml) return { mud: {} }; const mud = { 'conteudo.temaXml': novo };
   const t0 = temaAtual(xml), t1 = temaAtual(novo); let estilos = c.estilos;
   if (t0.menor !== t1.menor || t0.maior !== t1.maior) { const base = c.fonteBase || 'Calibri'; if (base === t0.menor || !c.fonteBase || o.fontes || o.tema) mud['conteudo.fonteBase'] = t1.menor; estilos = estilos.map((e) => (e && e.fonte && (e.fonte === t0.menor || e.fonte === t0.maior || e.fonte === base) ? { ...e, fonte: e.fonte === t0.maior && t0.maior !== t0.menor ? t1.maior : t1.menor } : e)); }

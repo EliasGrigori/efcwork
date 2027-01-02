@@ -11,7 +11,7 @@ import { reescreverContas, moverTabelas } from './painel.js'; import { ESTRUTURA
 import { continuarSerie } from './entrada.js'; import { descerNoTexto } from './molde.js'; import { chavesDe, guardarChaves, GRANDES } from '../nucleo/diario.js'; import { passosIndice } from './indice.js'; /* v0.6.251 */
 import { moverRegras, moverFaixa, faixasDe, textoFaixas, ancoraDe, tirarDeFaixas, novoIdRegra } from './regras.js'; import { normalizarImp, impParaGuardar, lerAreas, lerIntervalo } from './impressao.js';
 import { ehFormatoData } from './formato.js'; import { moverMinis, andar, novoGrupo, semMinisNaFaixa } from './minigraficos.js'; /* v0.6.231 */
-import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { normalSeg } from './segmentacao.js'; import { andarCelulas, andarDeFora } from './andarCelulas.js'; import { indiceDeslocado } from './indice.js'; /* v0.6.175 */
+import { moverFiltro, moverColunasDoFiltro } from './dados.js'; import { moverModos } from './modosExibicao.js'; import { normalSeg } from './segmentacao.js'; import { andarCelulas, andarDeFora } from './andarCelulas.js'; import { indiceDeslocado } from './indice.js'; /* v0.6.175 */
 
 export const LOTE_INTEIRO = 4000;
 /** Junta mudanças de células de uma aba; com muitas, troca o objeto inteiro (mais rápido e leve). */
@@ -591,6 +591,7 @@ export function* passosEstrutura(c, abaId, eixo, i, n, guardar = false) {
   }
   if (aba.fil) mud[`conteudo.abas.${abaId}.fil`] = moverFiltro(aba.fil, eixo, move);
   if (aba.filA) { const f = moverFiltro({ fx: aba.filA, cr: {} }, eixo, move); mud[`conteudo.abas.${abaId}.filA`] = f ? f.fx : undefined; } /* v0.6.331: a área do Filtro Avançado */
+  if (aba.modosP || aba.modoPad || aba.modos) for (const [k, v] of Object.entries(moverModos(aba, eixo, move))) mud[`conteudo.abas.${abaId}.${k}`] = v; /* v0.6.340 */
   if (aba.mesc && aba.mesc.length) {
     const nova = [];
     for (const m of mescladas(aba)) {

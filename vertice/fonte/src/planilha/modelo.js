@@ -3,6 +3,7 @@
                 ocL:{lin:1}, ocC:{col:1}, objs:[{ id, tipo:'assinatura', l, c, dx, dy, w, h, nome, rub? }] (v0.4.5, ver objetos.js), zeros:{col:'t'|'n'} (escolha lembrada para códigos com zero na frente), cong:{l,c}, mesc:['A1:C1'], cab } }, estilos:[{...}], nomes:{ chave:{ n, ref } }, seq }
    Célula: v = valor digitado (número, texto, lógico ou { e:'#N/A' }); f = fórmula guardada como no Excel (inglês, sem "=");
    s = número do estilo em "estilos". Linhas e colunas guardadas a partir de 0. */
+import { limparModos } from './modosLimpos.js';
 import { chave, lerChave, letraCol, MAX_COL, MAX_LIN, normalFaixa } from './ref.js';
 import { erroPorCodigo, Erro } from './valores.js';
 import { normalizarObjetos } from './objetos.js';
@@ -56,6 +57,7 @@ export function normalizarPlanilha(c) {
   if (c.protPasta && typeof c.protPasta === 'object') { const { a, j, ods } = c.protPasta; out.protPasta = { ...(a && typeof a === 'object' && (a.hashValue || a.password) ? { a } : {}), ...(ods && ods.k ? { ods } : {}), ...(j ? { j: 1 } : {}) }; } /* v0.6.240 */
   /* v0.5.1: tabelas do Excel (só os endereços, para INDIRECT("Tabela[Coluna]") das listas suspensas) */
   if (c.tabelas && typeof c.tabelas === 'object') out.tabelas = c.tabelas;
+  { const m = limparModos(c); if (m) out.modos = m; } /* v0.6.340 */
   return out;
 }
 

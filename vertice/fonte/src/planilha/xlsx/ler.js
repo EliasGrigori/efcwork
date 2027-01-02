@@ -6,6 +6,7 @@
      filtros, proteção. (v0.5.1: validação de dados, formatação condicional e comentários passam a vir.)
    - Linhas no fim que não mostram nada (fórmula copiada até a linha 1.048.576, só formatação ou ocultas com sobra)
      são cortadas, e o relatório diz onde. */
+import { ehNomeDeModo, modosDoArquivo, retratosDaAba } from './modosXlsx.js'; /* v0.6.340 */
 import { zipDoExcel } from './zipDoExcel.js';
 import { lerExternos, lerIter } from './externosXlsx.js'; import { caixasDaPeca } from './caixaXlsx.js'; import { solverDosNomes } from './solverXlsx.js';
 import { lerMinis } from '../minigraficos.js'; import { lerFotos, lerFundo } from '../fotoCelula.js'; import { figuraParaTexto } from './imagensXlsx.js'; /* v0.6.232 */
@@ -245,6 +246,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   /* v0.6.14 (D-49): quantas vezes cada nome aparece (o mesmo nome em várias abas e no livro todo) */
   const vezes = new Map();
   for (const d of defs) { const k = (d.a.name || '').toLowerCase(); vezes.set(k, (vezes.get(k) || 0) + 1); }
+  const defsModos = {}, modosLivro = modosDoArquivo(wb); /* v0.6.340 */
   for (const d of defs) {
     const n = d.a.name || '';
     if (/^_xlnm\./i.test(n)) {
@@ -259,6 +261,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     }
     if (/^_xlchart\./i.test(n)) { (zip.nomesCx || (zip.nomesCx = new Map())).set(n.toLowerCase(), d.dentro.trim()); continue; } /* v0.6.247 (D-117) */
     if (/^_xl/i.test(n)) continue;
+    if (ehNomeDeModo(n)) { const m = /^Z_(.{36})_\.wvu\.(Rows|Cols)$/i.exec(n); if (m && d.a.localSheetId != null) { const k = +d.a.localSheetId, g = '{' + m[1].toUpperCase().replace(/_/g, '-') + '}', o = defsModos[k] || (defsModos[k] = {}); (o[g] || (o[g] = {}))[m[2].toLowerCase()] = desescapar(d.dentro).trim(); } continue; } /* v0.6.340: antes apareciam no Gerenciador de Nomes */
     if (/^solver_/i.test(n) && d.a.localSheetId != null) { const k = +d.a.localSheetId; (defsSolver[k] || (defsSolver[k] = {}))[n.slice(7).toLowerCase()] = desescapar(d.dentro).trim(); continue; } /* v0.6.335: o pedido do Solver guardado na aba */
     let ref = desescapar(d.dentro).trim();
     if (/\[\d+\]/.test(ref = ref.replace(/\[0\]!/g, '')) && !(ext && /\[\d+\][^!'\]]*'?!/.test(ref))) { juntarFora('Nomes que apontam para outro arquivo', 1); continue; }
@@ -594,6 +597,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
     const ultCol = Math.max(cMax + 50, 25);
     lerColunas(aba, colsDef, ultCol, sDe, digito);
     /* v0.6.0: configurar página (margens, papel, escala, títulos e área de impressão, cabeçalho e rodapé, quebras) */
+    { const m = /<customSheetViews\b[\s\S]*?<\/customSheetViews>/.exec(resto); if (m) { resto = resto.replace(m[0], ''); /* D-333: o filtro e a página de um modo personalizado eram lidos como os da aba */ if (modosLivro.length) { const r = retratosDaAba(m[0], modosLivro, defsModos[F.idx] || {}, (x) => { const af = /<autoFilter\b([^>]*?)(?:\/>|>([\s\S]*?)<\/autoFilter>)/.exec(x), [a1, b1] = String(af && atributos(af[1]).ref || '').split(':'), p1 = a1 && lerChave(a1), p2 = b1 && lerChave(b1); if (!p1 || !p2) return null; const cr = {}, cx = {}; for (const fc of tags(af[2] || '', 'filterColumn')) { const col = p1.c + (+fc.a.colId || 0), k = colunaDoXlsx(fc.dentro, est.dxfs); if (k) cr[col] = k; else cx[col] = fc.bruto.replace(/\scolId="[^"]*"/, ''); } return { fil: { fx: `${a1}:${b1}`, cr, ...(Object.keys(cx).length ? { cx } : {}) } }; }); if (r) aba.modos = r; } } } /* v0.6.340 */
     if (defsSolver[F.idx]) { const q = solverDosNomes(defsSolver[F.idx]); if (q) aba.solver = q; } /* v0.6.335 */
     { const imp = lerImpressaoAba(cab, resto, defsImp[F.idx] || {}, doApp && !F.grafico); if (imp) { imgLidas += await lerFigurasDoCR(zip, F.rels, resto, imp, async (z, parte) => lerRels(await z.texto(relsDe(parte)), parte)); aba.imp = imp; } }
     { const pf = /<picture\b[^>]*r:id="([^"]+)"/.exec(resto), rf = pf && F.rels && F.rels.get(pf[1]); if (rf && rf.alvo) { const f = await lerFundo(zip, rf.alvo, figuraParaTexto); if (f) { aba.fig = f; fundosLidos.add(rf.alvo); } } } /* v0.6.292: plano de fundo da aba */
@@ -824,6 +828,7 @@ export async function lerXlsx(bytes, { nomeArquivo = 'planilha.xlsx', aoProgress
   /* v0.6.5: o tema do arquivo volta igual ao salvar (cores e estilos das formas e dos gráficos do Excel dependem dele) */
   if (xmlTema && xmlTema.length < 120000 && /<(\w+:)?theme\b/.test(xmlTema)) conteudo.temaXml = xmlTema.replace(/^\s*<\?xml[^>]*\?>\s*/, '');
   { const pp = lerPasta(wb); if (pp) { conteudo.protPasta = pp; rel.extras.pastaProtegida = true; } } /* v0.6.240 */
+  if (modosLivro.length) { const usados = modosLivro.filter((m) => conteudo.ordem.some((id) => conteudo.abas[id].modos && conteudo.abas[id].modos[m.id])).map(({ sid, ...m }) => { const k = folhas.findIndex((f) => String(f.sid) === String(sid)); return { ...m, aba: 'a' + (Math.max(0, k) + 1) }; }); if (usados.length) conteudo.modos = usados; }
   if (ext) { conteudo.vinc = ext.vinc; if (Object.keys(ext.fora).length) conteudo.fora = ext.fora; } if (iter) conteudo.iter = iter; if (/<calcPr\b[^>]*calcMode="manual"/.test(wb)) conteudo.calcMan = true; if (est.estCel && est.estCel.length) conteudo.estCel = est.estCel; /* v0.6.333 */
   conteudo.calcExcel = true; // até a primeira mudança, as fórmulas começam com o último valor do Excel (abre rápido)
   /* v0.6.7: abas que eram Painel do EFCdocs voltam como Painel (as formas, gráficos e células feitos para o Excel saem) */

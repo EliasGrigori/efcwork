@@ -6,7 +6,7 @@ import { xmlDaAparencia } from '../imagemAparencia.js';
 import { xmlDoGraficoObjeto, frameDoGrafico, comFormasDoGrafico, lerFaixaDoLivro, NS_A, NS_R, NS_XDR } from './graficosXlsx.js';
 import { xmlDoCx, frameDoCx, REL_CX } from './cxXlsx.js'; import { coresCx, estiloCx, nomeador } from './cxPartes.js';
 import { gravarForma, formaDoBotao, ancoraXml } from './formasXlsx.js';
-import { formaSemMudanca } from '../formas.js';
+import { formaSemMudanca } from '../formas.js'; import { comGrupos } from './grupoXlsx.js';
 import { letraCol, lerChave } from '../ref.js';
 import { textoCelula } from '../grade.js';
 
@@ -81,7 +81,9 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
   /* só embute se TODOS os gráficos do grupo podem voltar para dentro (senão o grupo é refeito e eles vão soltos) */
   for (const [fid, m] of [...dentroDe]) { const f = lista.find((x) => x.id === fid); const nMarcas = (String(f.xo).match(/\befcgr="\d+"/g) || []).length; if (Object.keys(m).length !== nMarcas) dentroDe.delete(fid); }
   const embutidos = new Set([...dentroDe.values()].flatMap((m) => Object.values(m).map((o) => o.id)));
+  const donos = []; /* v0.6.340: de quem é cada âncora (para montar os grupos) */
   for (const o of lista) {
+    while (donos.length < ancoras.length) donos.push(donos.agora); donos.agora = o;
     if (o.tipo === 'grafico') {
       if (embutidos.has(o.id)) continue; // vai dentro do grupo dele
       soltarGrafico(o);
@@ -116,9 +118,9 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
     if (o.tipo === 'botao') botoes++; else formas++;
     if (f.xoNs) for (const [p, u] of Object.entries(f.xoNs)) if (!ns[p]) ns[p] = u;
   }
-  if (!ancoras.length) return null;
+  if (!ancoras.length) return null; while (donos.length < ancoras.length) donos.push(donos.agora); const prontas = comGrupos(ancoras, donos, aba, novoId);
   const nsTxt = Object.entries(ns).map(([p, u]) => `xmlns${p ? ':' + p : ''}="${escapar(u, true)}"`).join(' ');
-  const drawing = `${XML_CAB}<xdr:wsDr ${nsTxt}>${ancoras.join('')}</xdr:wsDr>`;
+  const drawing = `${XML_CAB}<xdr:wsDr ${nsTxt}>${prontas.join('')}</xdr:wsDr>`;
   const TIPO = { chart: `${NS_R}/chart`, image: `${NS_R}/image`, hyperlink: `${NS_R}/hyperlink`, chartEx: REL_CX };
   const relsXml = `${XML_CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
     rels.map((r) => `<Relationship Id="${r.id}" Type="${r.tipoInteiro || TIPO[r.tipo]}" Target="${escapar(r.alvo, true)}"${r.externo ? ' TargetMode="External"' : ''}/>`).join('') + '</Relationships>';

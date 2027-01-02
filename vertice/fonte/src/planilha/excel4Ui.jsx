@@ -104,11 +104,11 @@ export function JanelaNovoEstilo({ x, e, aoFechar }) {
 
 /* ---------- Temas (v0.6.336): a mesma escolha da faixa, com as cores à mostra (celular e busca de comandos) ---------- */
 export function JanelaTema({ x, qual, aoFechar }) {
-  const [op, setOp] = useState(() => T.nomesAtuais(x.c)[qual]), lista = qual === 'fontes' ? T.NOMES_FONTES : qual === 'cores' ? T.NOMES_CORES : T.NOMES_TEMAS, tit = { tema: 'Temas', cores: 'Cores do Tema', fontes: 'Fontes do Tema' }[qual];
+  const [op, setOp] = useState(() => T.nomesAtuais(x.c)[qual]), lista = qual === 'efeitos' ? T.NOMES_EFEITOS : qual === 'fontes' ? T.NOMES_FONTES : qual === 'cores' ? T.NOMES_CORES : T.NOMES_TEMAS, tit = { tema: 'Temas', cores: 'Cores do Tema', fontes: 'Fontes do Tema', efeitos: 'Efeitos do Tema' }[qual];
   const ok = () => { const r = T.mudarTema(x.c, { [qual]: op }); aoFechar(); if (Object.keys(r.mud).length) x.mudar(r.mud, `${tit}: ${op}`); };
   return (
-    <Janela titulo={tit} icone={{ tema: 'n:temasDoc', cores: 'n:coresTema', fontes: 'n:fontesTema' }[qual]} aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<Rod aoFechar={aoFechar} ok={ok} pode={lista.includes(op)} dado="data-tm-ok" rotulo="Aplicar" />}>
-      <div className="janela-c rg-corpo"><div className="tm-lista" role="radiogroup" aria-label={tit}>{lista.map((n) => { const cs = T.coresDe(qual, n), f = T.fontesDe(qual, n); return <button key={n} type="button" role="radio" aria-checked={op === n} className={'tm-it' + (op === n ? ' on' : '')} data-tm={n} onClick={() => setOp(n)} onDoubleClick={ok}><b>{n}</b>{cs && <span className="tm-cores" aria-hidden="true">{cs.map((h, i) => <i key={i} style={{ background: '#' + h }} />)}</span>}{f && <small style={{ fontFamily: `'${f[1]}'` }}>{f[1]}</small>}</button>; })}</div></div>
+    <Janela titulo={tit} icone={{ tema: 'n:temasDoc', cores: 'n:coresTema', fontes: 'n:fontesTema', efeitos: 'n:efeitosTema' }[qual]} aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<Rod aoFechar={aoFechar} ok={ok} pode={lista.includes(op)} dado="data-tm-ok" rotulo="Aplicar" />}>
+      <div className="janela-c rg-corpo"><div className="tm-lista" role="radiogroup" aria-label={tit}>{lista.map((n) => { const cs = qual !== 'efeitos' && T.coresDe(qual, n), f = qual !== 'efeitos' && T.fontesDe(qual, n); return <button key={n} type="button" role="radio" aria-checked={op === n} className={'tm-it' + (op === n ? ' on' : '')} data-tm={n} onClick={() => setOp(n)} onDoubleClick={ok}><b>{n}</b>{cs && <span className="tm-cores" aria-hidden="true">{cs.map((h, i) => <i key={i} style={{ background: '#' + h }} />)}</span>}{f && <small style={{ fontFamily: `'${f[1]}'` }}>{f[1]}</small>}</button>; })}</div></div>
     </Janela>
   );
 }

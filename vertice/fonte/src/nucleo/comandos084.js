@@ -86,6 +86,9 @@ export const COMANDOS_084 = [
   C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
   /* v0.6.338 */
   C('dados.obter', 'Obter Dados', 'n:obterDados', { cede: true, chega: 'v0.6.338', mods: ['planilha'], acao: 'planilha.editar', sin: ['trazer dados', 'importar aba', 'dados de outra planilha', 'atualizar dados', 'power query', 'de arquivo'] }),
+  C('exibir.modoNovo', 'Novo Modo de Exibição de Planilha', 'n:modosPl', { cede: true, chega: 'v0.6.340', mods: ['planilha'], acao: 'planilha.editar', sin: ['filtro com nome', 'modo temporário', 'sheet view'] }),
+  C('exibir.modosAba', 'Renomear ou Excluir Modos', 'n:modosPl', { cede: true, chega: 'v0.6.340', mods: ['planilha'], acao: 'planilha.editar', sin: ['opções do modo de exibição'] }),
+  C('exibir.modosPersonalizados', 'Modos de Exibição Personalizados', 'n:modosPl', { cede: true, chega: 'v0.6.340', mods: ['planilha'], acao: 'planilha.editar', sin: ['guardar a vista', 'custom views', 'salvar como está a tela'] }),
   C('inserir.equacaoPl', 'Equação', 'n:equacao', { cede: true, chega: 'v0.6.339', mods: ['planilha'], acao: 'planilha.editar', sin: ['fórmula matemática', 'fração', 'raiz quadrada', 'latex', 'somatório'] }),
   C('inserir.smartArtPl', 'SmartArt', 'n:smartArt', { cede: true, chega: 'v0.6.339', mods: ['planilha'], acao: 'planilha.editar', sin: ['diagrama', 'organograma', 'ciclo pdca', 'pirâmide'] }),
   C('inserir.iconePl', 'Ícones', 'n:iconesDoc', { cede: true, chega: 'v0.6.338', mods: ['planilha'], acao: 'planilha.editar', sin: ['ícone', 'figura pronta', 'pictograma', 'símbolo de segurança'] }),
@@ -103,6 +106,7 @@ export const COMANDOS_084 = [
   C('planilha.objDesagrupar', 'Desagrupar Objetos', 'n:desagruparQ', { cede: true, chega: 'v0.6.337', mods: ['planilha'], acao: 'planilha.editar', sin: ['separar objetos'] }),
   C('planilha.tema', 'Tema da Planilha', 'n:temasDoc', { cede: true, chega: 'v0.6.336', mods: ['planilha'], acao: 'planilha.editar', sin: ['temas', 'trocar as cores', 'tema do office', 'aparência da planilha'] }),
   C('planilha.temaCores', 'Cores do Tema', 'n:coresTema', { cede: true, chega: 'v0.6.336', mods: ['planilha'], acao: 'planilha.editar', sin: ['paleta', 'cores da planilha', 'trocar cores'] }),
+  C('planilha.temaEfeitos', 'Efeitos do Tema', 'n:efeitosTema', { cede: true, chega: 'v0.6.340', mods: ['planilha'], acao: 'planilha.editar', sin: ['sombra das formas', 'brilho das formas'] }),
   C('planilha.temaFontes', 'Fontes do Tema', 'n:fontesTema', { cede: true, chega: 'v0.6.336', mods: ['planilha'], acao: 'planilha.editar', sin: ['letra da planilha toda', 'fonte padrão', 'trocar a letra'] }),
   C('dados.solver', 'Solver', 'n:solver', { cede: true, chega: 'v0.6.335', mods: ['planilha'], acao: 'planilha.editar', sin: ['otimizar', 'melhor resultado', 'maior lucro', 'menor custo', 'programação linear', 'restrições', 'quanto plantar'] }),
   /* v0.6.333 (Excel, parte 4): Caixa de Seleção, Opções de Cálculo, Célula em Foco, Limpar e outros */

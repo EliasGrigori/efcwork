@@ -1,0 +1,25 @@
+/* Vértice Docs · Planilha (v0.6.340): os Modos de Exibição Personalizados no .xlsx: <customWorkbookViews> no livro, <customSheetViews> em cada aba e os nomes
+   escondidos Z_GUID_.wvu.Rows / Cols / FilterData, como o Excel grava. O Excel não aceita esses modos num livro com tabela: nesse caso eles ficam só no Vértice. */
+import { letraCol } from '../ref.js'; import { escapar, desescapar, tag, tags } from './xml.js'; import { trechos } from '../modosExibicao.js';
+const prefixo = (g) => 'Z_' + g.replace(/[{}]/g, '').replace(/-/g, '_') + '_', plic = (n) => `'${String(n).replace(/'/g, "''")}'!`, dol = (r) => r.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2');
+export const podeModos = (c) => !!(c.modos && c.modos.length && !(c.tabelas && Object.keys(c.tabelas).length));
+export const modosDoLivro = (c) => (podeModos(c) ? `<customWorkbookViews>${c.modos.map((m) => `<customWorkbookView name="${escapar(m.nome, true)}" guid="${m.guid}" includePrintSettings="0"${m.oc ? '' : ' includeHiddenRowCol="0"'} maximized="1" windowWidth="1920" windowHeight="1009" activeSheetId="${Math.max(0, c.ordem.indexOf(m.aba)) + 1}"/>`).join('')}</customWorkbookViews>` : '');
+/** o bloco da aba e os nomes escondidos; filtro(fil) → o <autoFilter> */
+export function modosDaAba(c, aba, filtro) {
+  if (!podeModos(c)) return { xml: '', nomes: [] }; const nomes = [], lista = (s, f) => s.split(' ').map((t) => { const [a, b = a] = t.split(':').map(Number); return f(a, b); }).join(',');
+  const xml = c.modos.map((m) => { const s = (aba.modos || {})[m.id]; if (!s) return ''; const cg = s.cong, temC = cg && (cg.l > 0 || cg.c > 0), canto = temC ? `${letraCol(cg.c || 0)}${(cg.l || 0) + 1}` : '', pn = temC ? (cg.l > 0 && cg.c > 0 ? 'bottomRight' : cg.l > 0 ? 'bottomLeft' : 'topRight') : '', p = prefixo(m.guid) + '.wvu.', fx = s.fil ? s.fil.fx : s.filA;
+    if (s.oL && s.oL.length < 7000) nomes.push({ nome: p + 'Rows', ref: lista(s.oL, (a, b) => `${plic(aba.nome)}$${a + 1}:$${b + 1}`), oculto: true }); if (s.oC && s.oC.length < 7000) nomes.push({ nome: p + 'Cols', ref: lista(s.oC, (a, b) => `${plic(aba.nome)}$${letraCol(a)}:$${letraCol(b)}`), oculto: true }); if (fx) nomes.push({ nome: p + 'FilterData', ref: plic(aba.nome) + dol(fx), oculto: true });
+    return `<customSheetView guid="${m.guid}"${s.z ? ` scale="${s.z}"` : ''}${s.sg ? ' showGridLines="0"' : ''}${s.sc ? ' showRowCol="0"' : ''}${s.f ? ' filter="1"' : ''}${s.fil ? ' showAutoFilter="1"' : ''}${s.oL ? ' hiddenRows="1"' : ''}${s.oC ? ' hiddenColumns="1"' : ''}>${temC ? `<pane${cg.c > 0 ? ` xSplit="${cg.c}"` : ''}${cg.l > 0 ? ` ySplit="${cg.l}"` : ''} topLeftCell="${canto}" activePane="${pn}" state="frozen"/>` : ''}<selection${temC ? ` pane="${pn}"` : ''} activeCell="${canto || 'A1'}" sqref="${canto || 'A1'}"/><pageMargins left="0.511811024" right="0.511811024" top="0.78740157499999996" bottom="0.78740157499999996" header="0.31496062000000002" footer="0.31496062000000002"/>${s.fil ? filtro(s.fil) : ''}</customSheetView>`; }).join('');
+  return { xml: xml ? `<customSheetViews>${xml}</customSheetViews>` : '', nomes };
+}
+/* ---------- ler ---------- */
+export const ehNomeDeModo = (n) => /^Z_[0-9A-F]{8}(?:_[0-9A-F]{4}){3}_[0-9A-F]{12}_\.wvu\./i.test(n);
+export function modosDoArquivo(wb) { const t = tag(wb, 'customWorkbookViews'); return !t ? [] : tags(t.dentro, 'customWorkbookView').filter((v) => v.a.name && v.a.guid).slice(0, 40).map((v, i) => ({ id: 'm' + (i + 1), nome: desescapar(v.a.name).slice(0, 60), guid: v.a.guid.toUpperCase(), sid: v.a.activeSheetId, ...(v.a.includeHiddenRowCol === '0' ? {} : { oc: 1 }) })); }
+/** os retratos da aba. nomes = { 'GUID': { rows, cols } } desta aba; filtro(bruto) → aba.fil; linhasDo(fil) → as linhas que o filtro esconde (ou undefined) */
+export function retratosDaAba(bloco, modos, nomes, filtro) {
+  const out = {}; for (const v of tags(bloco || '', 'customSheetView')) { const m = modos.find((x) => x.guid === String(v.a.guid || '').toUpperCase()); if (!m) continue; const pn = tag(v.dentro, 'pane'), pa = pn && pn.a, q = nomes[m.guid] || {}, s = {};
+    if (v.a.scale && +v.a.scale !== 100) s.z = +v.a.scale; if (pa && /frozen/.test(pa.state || '')) s.cong = { l: Math.round(+pa.ySplit || 0), c: Math.round(+pa.xSplit || 0) }; if (v.a.showGridLines === '0') s.sg = 1; if (v.a.showRowCol === '0') s.sc = 1;
+    if (m.oc) { s.oc = 1; const le = (t, rx, n) => { const o = {}; for (const p of String(t || '').split(/,(?=(?:[^']*'[^']*')*[^']*$)/)) { const k = rx.exec(p); if (k) { const a = n(k[1]), b = n(k[2] || k[1]); if (b - a < 1048576) for (let i = a; i <= b; i++) o[i] = 1; } } return trechos(o); }; const col = (x) => [...x.toUpperCase()].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1; const l = le(q.rows, /\$?(\d+):\$?(\d+)\s*$/, (x) => +x - 1), c = le(q.cols, /\$?([A-Z]+):\$?([A-Z]+)\s*$/i, col); if (l) s.oL = l; if (c) s.oC = c; const af = /<autoFilter\b[\s\S]*$/.exec(v.dentro || ''); if (af) { const f = filtro(af[0]); if (f) Object.assign(s, f); } }
+    out[m.id] = s; }
+  return Object.keys(out).length ? out : undefined;
+}

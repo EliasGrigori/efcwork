@@ -308,6 +308,7 @@ export async function lerFormaDaAncora(el, ctx) {
       if (he && PONTAS[he.a.type]) p.linha.ini = PONTAS[he.a.type];
       if (te && PONTAS[te.a.type]) p.linha.fim = PONTAS[te.a.type];
     }
+    if (!o.efeito && st) { const q = filho(st, 'effectRef'), i = q ? int(q.a.idx) : 0; if (i >= 1 && i <= 3) p.efT = i; } /* v0.6.340: o efeito vem do tema (1 a 3): acompanha Temas › Efeitos */
     if (o.efeito) {
       const ef = { ...o.efeito };
       const sh = filho(filho(sp, 'effectLst'), 'outerShdw');

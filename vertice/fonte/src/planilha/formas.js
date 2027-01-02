@@ -624,7 +624,7 @@ export function limparParte(p) {
   if (p.fh) o.fh = true; if (p.fv) o.fv = true;
   const pr = limparPreench(p.preench); if (pr) o.preench = pr;
   const ln = limparLinha(p.linha); if (ln) o.linha = ln;
-  const ef = limparEfeito(p.efeito); if (ef) o.efeito = ef;
+  const ef = limparEfeito(p.efeito); if (ef) o.efeito = ef; if (p.efT === 1 || p.efT === 2 || p.efT === 3) o.efT = p.efT;
   const tx = limparTexto(p.texto); if (tx) o.texto = tx;
   const lk = limparLink(p.link); if (lk) o.link = lk;
   if (g === 'img') { o.src = p.src; if (CONHECIDOS.has(p.corte) && p.corte !== 'rect') o.corte = p.corte; }

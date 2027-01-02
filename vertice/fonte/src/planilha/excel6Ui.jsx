@@ -1,8 +1,10 @@
 /* Vértice Docs v0.6.339 — Planilha: as janelas da Equação e do SmartArt (carregada só quando abre). */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Janela } from '../ui/comum.jsx';
+import { Icone, Janela } from '../ui/comum.jsx';
 import * as EQ from './equacaoPl.js';
 import * as SA from './smartArtPl.js';
+import * as MO from './modosExibicao.js';
+import { escondeDe } from './excel4.js';
 import { CORES as CORES_SA, LAYOUTS } from '../documento/smartArtLayouts.js';
 import { linear } from '../documento/equacaoLinear.js';
 import { mmlDaEquacao } from '../documento/equacaoMml.js';
@@ -62,6 +64,33 @@ export function JanelaSmartArtPl({ c, estado, w = 480, h = 280, aoOk, aoExcluir,
         {erro && <p className="rg-erro" role="alert">{erro}</p>}
         <p className="rg-dica">Enter cria outra forma. Tab põe embaixo da anterior e Shift+Tab traz de volta.</p>
       </div>
+    </Janela>
+  );
+}
+
+/* ---------- Modos de Exibição (v0.6.340) ---------- */
+export function JanelaModos({ x, aoFechar }) {
+  const l = x.c.modos || [], [sel, setSel] = useState(l[0] ? l[0].id : ''), [nome, setNome] = useState(''), [imp, setImp] = useState(true), [oc, setOc] = useState(true), [erro, setErro] = useState('');
+  const mostrar = (id) => { const r = MO.mostrarModo(x.c, id, escondeDe(x)), m = l.find((q) => q.id === id); aoFechar(); if (Object.keys(r.mud).length && x.mudar(r.mud, 'Modo personalizado: ' + m.nome) === false) return; x.porZooms(r.zooms); if (r.aba && x.c.abas[r.aba] && !x.c.abas[r.aba].oculta && r.aba !== x.abaId) x.trocarAba(r.aba); };
+  const guardar = () => { const r = MO.adicionarModo(x.c, nome, { imp, oc, aba: x.abaId, zoomDe: x.zoomDe }); if (r.erro) { setErro(r.erro); return; } if (x.mudar(r.mud, r.trocou ? 'Guardar o modo de novo' : 'Guardar modo personalizado') === false) return; aoFechar(); x.cx.avisar(`Modo "${nome.trim()}" ${r.trocou ? 'guardado de novo' : 'guardado'}. Para voltar a ele: Exibir › Modos › Modos de Exibição Personalizados.`, { ic: 'n:modosPl' }); };
+  return (
+    <Janela titulo="Modos de Exibição Personalizados" icone="n:modosPl" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<><span className="sp" /><button type="button" className="btn sm" onClick={aoFechar}>Fechar</button>{l.length > 0 && <button type="button" className="btn sm primary" data-mo-mostrar disabled={!sel} onClick={() => mostrar(sel)}>Mostrar</button>}</>}>
+      <div className="janela-c rg-corpo">
+        {l.length > 0 && <div className="mo-lista" role="listbox" aria-label="Modos guardados">{l.map((m) => <div key={m.id} className={'mo-item' + (sel === m.id ? ' on' : '')}><button type="button" role="option" aria-selected={sel === m.id} data-mo={m.nome} onClick={() => setSel(m.id)} onDoubleClick={() => mostrar(m.id)}><b>{m.nome}</b><small>{m.oc && m.imp ? 'filtros, escondidas e página' : m.oc ? 'filtros e escondidas' : m.imp ? 'página' : 'só zoom e painéis'}</small></button><button type="button" className="iconbtn" aria-label={'Excluir ' + m.nome} title="Excluir" data-mo-excluir={m.nome} onClick={() => { x.mudar(MO.excluirPersonalizado(x.c, m.id), 'Excluir modo'); aoFechar(); }}><Icone n="lixeira" /></button></div>)}</div>}
+        <section className="rg-cartao"><h4 className="rg-sub">Guardar como está agora</h4><label className="campo-t">Nome<input value={nome} data-foco="" autoFocus={!l.length} data-mo-nome placeholder="Reunião" maxLength={60} onChange={(e) => { setNome(e.target.value); setErro(''); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } }} /></label>
+          <label className="rg-chk"><input type="checkbox" checked={oc} data-mo-oc onChange={(e) => setOc(e.target.checked)} /> Linhas e colunas escondidas e filtros</label><label className="rg-chk"><input type="checkbox" checked={imp} data-mo-imp onChange={(e) => setImp(e.target.checked)} /> Configuração de página</label>
+          {erro && <p className="rg-erro" role="alert">{erro}</p>}<button type="button" className="btn sm" data-mo-guardar disabled={!nome.trim()} onClick={guardar}>Guardar</button></section>
+      </div>
+    </Janela>
+  );
+}
+export function JanelaModosAba({ x, aoFechar }) {
+  const [l, setL] = useState(() => MO.modosDa(x.aba).map((m) => ({ id: m.id, nome: m.nome }))), [erro, setErro] = useState('');
+  const ok = () => { let c = x.c, mud = {}; const velhos = MO.modosDa(x.aba), junta = (m) => { mud = { ...mud, ...m }; const a = { ...c.abas[x.abaId] }; for (const [k, v] of Object.entries(m)) { const q = k.split('.'); if (q[1] === 'abas') a[q[3]] = v; } c = { ...c, ...(m['conteudo.tabelas'] ? { tabelas: m['conteudo.tabelas'] } : {}), abas: { ...c.abas, [x.abaId]: a } }; };
+    for (const v of velhos) if (!l.some((q) => q.id === v.id)) junta(MO.excluirModo(c, x.abaId, v.id, escondeDe(x))); for (const q of l) { const v = velhos.find((m) => m.id === q.id); if (v && v.nome !== q.nome) { const r = MO.renomearModo(c, x.abaId, q.id, q.nome); if (r.erro) { setErro(r.erro); return; } junta(r.mud); } } aoFechar(); if (Object.keys(mud).length) x.mudar(mud, 'Mudar os modos de exibição'); };
+  return (
+    <Janela titulo="Modos desta aba" icone="n:modosPl" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<><span className="sp" /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" data-mo-ok onClick={ok}>Aplicar</button></>}>
+      <div className="janela-c rg-corpo"><div className="mo-lista">{l.map((m, i) => <div key={m.id} className="mo-item"><input value={m.nome} maxLength={60} aria-label={'Nome do modo ' + (i + 1)} data-mo-aba={i} onChange={(e) => { setL(l.map((q) => (q === m ? { ...q, nome: e.target.value } : q))); setErro(''); }} /><button type="button" className="iconbtn" aria-label={'Excluir ' + m.nome} title="Excluir" data-mo-aba-excluir={i} onClick={() => setL(l.filter((q) => q !== m))}><Icone n="lixeira" /></button></div>)}</div>{!l.length && <p className="rg-dica">Nenhum modo. Ao aplicar, a aba volta ao Padrão.</p>}{erro && <p className="rg-erro" role="alert">{erro}</p>}</div>
     </Janela>
   );
 }

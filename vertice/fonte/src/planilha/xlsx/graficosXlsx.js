@@ -6,7 +6,7 @@
    Gravar: se o gráfico que veio do Excel não foi mexido aqui, ele volta EXATAMENTE como veio (o XML original).
      Senão, o plano vira XML de novo (com toda a formatação). Os gráficos do EFCdocs levam também uma extensão com as escolhas
      do EFCdocs (o Excel ignora; ao abrir de volta, o gráfico volta igual). */
-import { doExcel } from '../equacaoPl.js'; /* v0.6.339 */
+import { doExcel } from '../equacaoPl.js'; /* v0.6.339 */ import { abrirGrupo } from './grupoXlsx.js'; /* v0.6.340 */
 import { ehCxXml, lerCx } from './cxXlsx.js'; import { comEnderecos } from './cxPartes.js';
 import { tags, tag, escapar, XML_CAB } from './xml.js';
 import { chaveDoSa, comLugares, grupoDoSmartArt } from './smartArtXlsx.js';
@@ -588,16 +588,16 @@ async function graficoDoRid(zip, relsD, rid, tema, geo, lerRelsDe = null, fontes
  * Os objetos vêm na ordem do desenho (o de cima fica por último), cada um com 'ordem'.
  */
 export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes = {}) {
-  const objs = [], fora = [], ocultos = new Set(), nomes = new Map();
-  let ordem = 0;
+  const objs = [], fora = [], ocultos = new Set(), nomes = new Map(), grupos = new Map();
+  let ordem = 0, nDes = 0;
   for (const r of relsAba.values()) {
     if (!/drawing$/.test(r.tipo) || !r.alvo) continue;
     const dx = await zip.texto(r.alvo);
     if (!dx) continue;
     const relsD = await lerRelsDe(r.alvo); let nSa = 0;
-    const ns = nsDaRaiz(dx);
-    for (const an of ancorasEmOrdem(dx)) {
-      ordem++;
+    const ns = nsDaRaiz(dx); nDes++;
+    for (const an of ancorasEmOrdem(dx).flatMap((q, k) => abrirGrupo(q, aba, geoDaAncora, k + 1))) {
+      ordem++; if (an.grp) grupos.set(ordem, an.grp + (nDes > 1 ? 'd' + nDes : ''));
       let eqDela = null, el = elementoDaAncora(an.dentro);
       let tipo = tipoDoElemento(el);
       /* v0.6.5: bloco "AlternateContent" no topo: segmentação de dados fica fora; o resto usa a versão compatível */
@@ -655,7 +655,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
       if (tipo === 'contentPart') fora.push({ forma: true, item: 'Desenhos à tinta', motivo: 'chegam numa versão futura' });
     }
   }
-  return { objs: ocultos.size || nomes.size ? objs.map((o) => ({ ...o, ...(ocultos.has(Math.floor(o.ordem)) ? { oc: 1 } : {}), ...(o.tipo === 'imagem' && nomes.has(o.ordem) ? { nm: nomes.get(o.ordem) } : {}) })) : objs, fora };
+  return { objs: ocultos.size || nomes.size || grupos.size ? objs.map((o) => ({ ...o, ...(grupos.has(Math.floor(o.ordem)) ? { grp: grupos.get(Math.floor(o.ordem)) } : {}), ...(ocultos.has(Math.floor(o.ordem)) ? { oc: 1 } : {}), ...(o.tipo === 'imagem' && nomes.has(o.ordem) ? { nm: nomes.get(o.ordem) } : {}) })) : objs, fora };
 }
 
 /** Posição e tamanho (px) da âncora, sem mínimo (uma linha reta tem altura zero). */

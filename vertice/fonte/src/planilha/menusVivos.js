@@ -5,7 +5,9 @@ import { CORES, TEMAS } from '../documento/temasDoc.js';
 
 /* v0.6.338: as cores do WordArt da planilha */
 export const WORDART = [['azul', 'Azul', '#4472c4'], ['laranja', 'Laranja', '#ed7d31'], ['verde', 'Verde', '#70ad47'], ['dourado', 'Dourado', '#d9a300'], ['vermelho', 'Vermelho', '#c00000'], ['roxo', 'Roxo', '#7030a0'], ['cinza', 'Cinza', '#7f7f7f'], ['preto', 'Preto', '#1f1f1f']];
-export const VIVO = { estilos: [], tema: null };
+export const VIVO = { estilos: [], tema: null, aba: null };
+/* v0.6.340: Modo de Exibição de Planilha: o Padrão e os modos desta aba */
+export const itensDosModos = () => { const a = VIVO.aba || {}, l = Array.isArray(a.modosP) ? a.modosP : []; return [{ cab: 'Modo de Exibição de Planilha' }, { id: 'exibir.modosAba|padrao', nome: 'Padrão' }, ...l.map((m) => ({ id: 'exibir.modosAba|' + m.id, nome: m.nome, dica: m.nome + '|Os filtros deste modo não mexem no Padrão.' })), 'exibir.modoNovo', ...(l.length ? ['exibir.modosAba'] : []), '-', 'exibir.modosPersonalizados']; };
 /* v0.6.336: os temas do Office, com a cor do primeiro destaque (as cores e as fontes inteiras estão em ../documento/temasDoc.js) */
 export const TEMAS_PL = Object.entries(TEMAS).map(([nome, [c]]) => ({ nome, cor: '#' + CORES[c].accent1 }));
 export const itensDosEstilos = () => (VIVO.estilos.length ? [{ cab: 'Personalizado' }, ...VIVO.estilos.map((q, i) => ({ id: 'formatar.estiloCelula|p:' + i, nome: q.nome, cor: q.e.fundo || q.e.cor || '#ffffff', dica: q.nome + '|Estilo feito nesta planilha.' })), '-'] : []);

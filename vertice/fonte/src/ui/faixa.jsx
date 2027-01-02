@@ -95,7 +95,7 @@ const FAIXAS = {
       { nome: 'Proteger', itens: [['g', 'revisao.travar', 'Proteger Planilha'], ['g', 'revisao.protegerPasta'], ['g', 'revisao.intervalos']] },
       { nome: 'Do Vértice', itens: [['g', 'arquivo.versoes', 'Versões e revisões'], ['g', 'revisao.compararPlanilha', 'Comparar']] }] }, /* v0.6.283 */
     { id: 'exibir', nome: 'Exibir', grupos: [
-      { nome: 'Modos de Exibição de Pasta de Trabalho', itens: [['g', 'exibir.vistaNormal'], ['g', 'exibir.vistaQuebra', 'Quebra de Página'], ['g', 'exibir.vistaLayout']] }, /* v0.6.197 (R51): grupos e nomes do Excel 365 */
+      { nome: 'Modos de Exibição de Pasta de Trabalho', itens: [['g', 'exibir.vistaNormal'], ['g', 'exibir.vistaQuebra', 'Quebra de Página'], ['g', 'exibir.vistaLayout'], ['col', [['menu', 'modosPl']]]] }, /* v0.6.197 (R51): grupos e nomes do Excel 365 */
       { nome: 'Mostrar', itens: [['col', [['r', 'exibir.grade', 'Linhas de Grade'], ['r', 'exibir.mostrarFx', 'Barra de Fórmulas'], ['r', 'exibir.titulos', 'Títulos']]], ['col', [['r', 'exibir.barraFormula', 'Barra alta'], ['menu', 'foco'], ['r', 'exibir.navegacaoPl', 'Navegação']]]] },
       { nome: 'Zoom', itens: [['g', 'exibir.zoom'], ['g', 'exibir.zoom100', '100%'], ['g', 'exibir.zoomSelecao', 'Zoom na Seleção']] },
       { nome: 'Janela', itens: [['g', 'exibir.novaJanela'], ['gm', 'congelar'], ['col', [['menu', 'dividirPl'], 'exibir.organizarTudo', ['menu', 'alternarJanelasDoc']]]] }, { nome: 'Do Vértice', itens: [['col', ['exibir.abaGrafico', 'exibir.folhaClara']], ...GRUPOS_EXIBIR_DOC[1].itens] }] },

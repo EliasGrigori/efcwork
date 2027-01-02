@@ -2,6 +2,7 @@
    Vai: valores, fórmulas (com o valor já calculado), estilos, larguras, alturas, ocultas, mescladas, congelar painéis,
    cor e abas ocultas, nomes definidos e matrizes que derramam (matriz dinâmica do Excel 365).
    O Excel recalcula tudo ao abrir (fullCalcOnLoad). */
+import { modosDaAba, modosDoLivro } from './modosXlsx.js'; /* v0.6.340 */
 import { chavesDe } from '../../nucleo/diario.js'; /* v0.6.261 */
 import { MIME_FIGURA } from '../../nucleo/figuras.js';
 import { externosDoXlsx, iterNoXml } from './externosXlsx.js';
@@ -385,6 +386,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
       const dol = (r) => r.replace(/^([A-Z]+)(\d+)$/, '$$$1$$$2');
       nomesImp.push({ nome: '_xlnm._FilterDatabase', ref: `'${String(aba.nome).replace(/'/g, "''")}'!${dol(fa)}:${dol(fb || fa)}`, ia, oculto: true });
     }
+    { const mo = modosDaAba(c, aba, (f) => gravarFiltro(f, dxfs)); fim += mo.xml; for (const nm of mo.nomes) nomesImp.push({ ...nm, ia }); } /* v0.6.340 */
     const mesc = (aba.mesc || []).filter((t) => /^[A-Z]+\d+:[A-Z]+\d+$/.test(t));
     if (mesc.length) fim += `<mergeCells count="${mesc.length}">${mesc.map((t) => `<mergeCell ref="${t}"/>`).join('')}</mergeCells>`;
     const extsAba = []; // v0.6.18: blocos do extLst da aba (barras de dados do Excel 2010)
@@ -446,7 +448,7 @@ export async function gravarXlsx(conteudo, motor, { agora = new Date(), titulo =
     abas.map((a, i) => `<sheet name="${escapar(a.nome, true)}" sheetId="${i + 1}"${a.oculta === 'muito' ? ' state="veryHidden"' : a.oculta ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('') +
     '</sheets>' + ex.wb +
     (nomes.length || nomesImp.length || nomesCx.length ? `<definedNames>${nomesCx.map((n) => `<definedName name="${n.n}" hidden="1">${escapar(n.ref)}</definedName>`).join('')}${nomesImp.map((n) => `<definedName name="${n.nome}" localSheetId="${n.ia}"${n.oculto ? ' hidden="1"' : ''}>${escapar(n.ref)}</definedName>`).join('')}${nomes.map((n) => { const li = n.loc ? c.ordem.indexOf(n.loc) : -1; return `<definedName name="${escapar(n.n, true)}"${li >= 0 ? ` localSheetId="${li}"` : ''}>${escapar(porPrefixos(n.ref))}</definedName>`; }).join('')}</definedNames>` : '') +
-    `<calcPr calcId="191029"${c.calcMan ? ' calcMode="manual"' : ''}${iterNoXml(c.iter)} fullCalcOnLoad="1"/></workbook>`;
+    `<calcPr calcId="191029"${c.calcMan ? ' calcMode="manual"' : ''}${iterNoXml(c.iter)} fullCalcOnLoad="1"/>${modosDoLivro(c)}</workbook>`;
   const nA = abas.length, comCx = (c.estilos || []).some((e) => e && e.ck); /* v0.6.333: Caixa de Seleção */
   const relsWb = `${XML_CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
     abas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
