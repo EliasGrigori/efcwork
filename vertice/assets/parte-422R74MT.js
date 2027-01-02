@@ -1,0 +1,1 @@
+import{p as a,q as b,r as c,s as d,t as e,u as f,v as g}from"./parte-R6WVTVXV.js";import"./parte-XUCDY6GB.js";import"./parte-YPLSYAGR.js";import"./parte-XLF6RLK3.js";import"./parte-7O3KG7UW.js";import"./parte-MVHZIU5T.js";import"./parte-UKWEZQGF.js";import"./parte-S5HU5CQU.js";export{a as PT,d as caminho,f as elemento,b as inkLido,g as registrar,e as svgTexto,c as tracosLocais};

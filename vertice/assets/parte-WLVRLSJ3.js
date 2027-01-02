@@ -1,0 +1,1 @@
+import{a,b,c,d,e}from"./parte-FXBRLQN3.js";import"./parte-HI73MPU6.js";import"./parte-OIPZ2ZM7.js";import"./parte-EBHZ5HOC.js";import"./parte-S5HU5CQU.js";export{e as ModoLeitura,d as VistaPaginas,a as irParaPagina,c as irParaPosicao,b as mostrarPosicao};

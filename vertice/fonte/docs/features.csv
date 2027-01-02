@@ -909,3 +909,19 @@ F907;Planilha;Obter Dados e atualizar;"";funciona;"L-211";v0.6.338;excel4c.test
 F908;Planilha;Ícones, WordArt e Sinônimos na Planilha;"";funciona;"L-211";v0.6.338;testar-excel5
 F909;Planilha;Painel de Navegação;"";funciona;"L-211";v0.6.338;testar-excel5
 F910;Planilha;Verificar Acessibilidade na Planilha;"";funciona;"L-211";v0.6.338;excel4c.test
+F911;Planilha;Gráfico de Superfície;"";funciona;"L-212";v0.6.339;superficie.test
+F912;Planilha;Equação na Planilha;"";funciona;"L-212";v0.6.339;testar-excel6
+F913;Planilha;SmartArt na Planilha;"";funciona;"L-212";v0.6.339;testar-excel6
+F914;Planilha;Modo de Exibição de Planilha;"";funciona;"L-212";v0.6.340;testar-modos
+F915;Planilha;Modos de Exibição Personalizados;"";funciona;"L-212";v0.6.340;testar-modos
+F916;Planilha;Efeitos do tema;"";funciona;"L-212";v0.6.340;testar-modos
+F917;Planilha;Agrupamento no .xlsx;"";funciona;"L-212";v0.6.340;modos.test
+F918;Planilha;Copiar, recortar, colar e duplicar objetos;"";funciona;"L-212";v0.6.341;testar-copiar-objeto
+F919;Planilha;Colar print na Planilha;"";funciona;"L-212";v0.6.341;testar-copiar-objeto
+F920;Planilha;Menu do botão direito do objeto;"";funciona;"L-212";v0.6.341;testar-copiar-objeto
+F921;Planilha;Teclas do Excel na grade;"";funciona;"L-212";v0.6.342;testar-teclas-excel
+F922;Planilha;Repetir (F4) na Planilha;"";funciona;"L-212";v0.6.342;testar-teclas-excel
+F923;Planilha;Setas e Tab nos objetos;"";funciona;"L-212";v0.6.342;testar-teclas-excel
+F924;Planilha;Apontar células nas janelas;"";funciona;"L-212";v0.6.343;testar-apontar
+F925;Planilha;Validação de Dados com a Fonte do Excel;"";funciona;"L-212";v0.6.343;testar-apontar
+F926;Planilha;Janela anda pelo título;"";funciona;"L-212";v0.6.343;testar-apontar
