@@ -6,6 +6,7 @@
    Gravar: se o gráfico que veio do Excel não foi mexido aqui, ele volta EXATAMENTE como veio (o XML original).
      Senão, o plano vira XML de novo (com toda a formatação). Os gráficos do EFCdocs levam também uma extensão com as escolhas
      do EFCdocs (o Excel ignora; ao abrir de volta, o gráfico volta igual). */
+import { doExcel } from '../equacaoPl.js'; /* v0.6.339 */
 import { ehCxXml, lerCx } from './cxXlsx.js'; import { comEnderecos } from './cxPartes.js';
 import { tags, tag, escapar, XML_CAB } from './xml.js';
 import { chaveDoSa, comLugares, grupoDoSmartArt } from './smartArtXlsx.js';
@@ -311,7 +312,7 @@ function lerEixo(ax, tema) {
   return E;
 }
 
-const GRUPOS_XL = { barChart: 'bar', bar3DChart: 'bar', lineChart: 'line', line3DChart: 'line', areaChart: 'area', area3DChart: 'area', pieChart: 'pie', pie3DChart: 'pie', ofPieChart: 'pie', doughnutChart: 'doughnut', scatterChart: 'scatter', bubbleChart: 'bubble', radarChart: 'radar', stockChart: 'stock' };
+const GRUPOS_XL = { barChart: 'bar', bar3DChart: 'bar', lineChart: 'line', line3DChart: 'line', areaChart: 'area', area3DChart: 'area', pieChart: 'pie', pie3DChart: 'pie', ofPieChart: 'pie', doughnutChart: 'doughnut', scatterChart: 'scatter', bubbleChart: 'bubble', radarChart: 'radar', stockChart: 'stock', surfaceChart: 'surface', surface3DChart: 'surface' };
 
 /** chart.xml do Excel → { plano } ou { fora: motivo }. tema: as 12 cores do tema do arquivo. */
 /** v0.6.6: <c:layout><c:manualLayout> → { x, y, w?, h?, alvo } em frações do gráfico (null = automático). */
@@ -336,7 +337,7 @@ export function planoDoXml(xml, tema = TEMA_OFFICE) {
   const ch = filho(raiz, 'chart');
   const pa = ch && filho(ch, 'plotArea');
   if (!pa) return { fora: 'gráfico sem dados' };
-  if (filho(pa, 'surfaceChart') || filho(pa, 'surface3DChart')) return { fora: 'gráfico de superfície (o Vértice Docs ainda não desenha)' };
+  if ((filho(pa, 'surfaceChart') || filho(pa, 'surface3DChart')) && !filho(pa, 'serAx')) return { fora: 'gráfico de superfície sem o eixo das séries' }; /* v0.6.339: com ele, desenha */
   const temaH = (tema || TEMA_OFFICE).map((h) => String(h).replace('#', ''));
   const pal = [4, 5, 6, 7, 8, 9].map((i) => '#' + temaH[i].toLowerCase());
   /* depois das 6 cores do tema, o Excel repete mais escuras e mais claras */
@@ -393,7 +394,7 @@ export function planoDoXml(xml, tema = TEMA_OFFICE) {
   for (const gx of pa.k) {
     const tp = GRUPOS_XL[gx.n];
     if (!tp) continue;
-    if (/3D/.test(gx.n)) avisos.push('3D desenhado sem profundidade');
+    if (/3D/.test(gx.n) && tp !== 'surface') avisos.push('3D desenhado sem profundidade');
     const G = { tipo: tp, series: filhos(gx, 'ser').map((s) => lerSerie(s, temaH)) };
     if (tp === 'bar') { G.dir = val(gx, 'barDir') || 'col'; G.agrup = val(gx, 'grouping') || 'clustered'; G.espaco = valNum(gx, 'gapWidth', 150); G.sobrepor = valNum(gx, 'overlap', G.agrup === 'clustered' ? 0 : 100); }
     else if (tp === 'line' || tp === 'area') { G.agrup = val(gx, 'grouping') || 'standard'; if (tp === 'line') G.marcas = valBool(gx, 'marker', true); }
@@ -403,6 +404,7 @@ export function planoDoXml(xml, tema = TEMA_OFFICE) {
     else if (tp === 'radar') G.estilo = val(gx, 'radarStyle') || 'standard';
     else if (tp === 'bubble') { G.escala = valNum(gx, 'bubbleScale', 100); if (val(gx, 'sizeRepresents') === 'w') G.porLado = true; if (valBool(gx, 'showNegBubbles', false)) G.negativas = true; }
     else if (tp === 'stock') { const hl = filho(gx, 'hiLowLines'), ud = filho(gx, 'upDownBars'), q = (n) => { const b = ud && filho(ud, n), s = b && lerSpPr(filho(b, 'spPr'), temaH); return s ? { ...(s.preench ? { preench: s.preench } : {}), ...(s.contorno ? { contorno: s.contorno } : {}) } : {}; }; G.minMax = !!hl; const lm = hl && lerSpPr(filho(hl, 'spPr'), temaH).contorno; if (lm) G.linhaMinMax = lm; G.barras = ud ? { espaco: valNum(ud, 'gapWidth', 150), alta: q('upBars'), baixa: q('downBars') } : null; }
+    else if (tp === 'surface') { const v3 = filho(ch, 'view3D'); if (gx.n === 'surfaceChart') G.topo = true; else { G.rotX = v3 ? valNum(v3, 'rotX', 15) : 15; G.rotY = v3 ? valNum(v3, 'rotY', 20) : 20; } if (valBool(gx, 'wireframe', false)) G.arame = true; const bf = filho(gx, 'bandFmts'); if (bf) { G.faixas = []; for (const b of filhos(bf, 'bandFmt')) { const s = lerSpPr(filho(b, 'spPr'), temaH), i = valNum(b, 'idx', 0); if (s.preench && i >= 0 && i < 60) G.faixas[i] = s.preench; } G.faixas = Array.from(G.faixas, (q) => q || null); if (!G.faixas.length) delete G.faixas; } const sx = filho(pa, 'serAx'); if (sx) { const e = lerEixo(sx, temaH); delete e.id; delete e.cruzaId; G.eixoS = e; } } /* v0.6.339 */
     G.variar = valBool(gx, 'varyColors', tp === 'pie' || tp === 'doughnut');
     /* rótulos do grupo valem para as séries que não têm os seus */
     const dlg = filho(gx, 'dLbls');
@@ -430,7 +432,7 @@ export function planoDoXml(xml, tema = TEMA_OFFICE) {
     /* rótulos do grupo (fora das séries) também podem pedir o "valor das células" */
     const grupoMostra = new Map();
     let iS = 0;
-    for (const m of String(xml).matchAll(/<((?:\w+:)?)(bar|line|area|pie|doughnut|scatter|radar|bar3D|line3D|area3D|pie3D|ofPie|bubble|stock)Chart>([\s\S]*?)<\/\1\2Chart>/g)) {
+    for (const m of String(xml).matchAll(/<((?:\w+:)?)(bar|line|area|pie|doughnut|scatter|radar|bar3D|line3D|area3D|pie3D|ofPie|bubble|stock|surface|surface3D)Chart>([\s\S]*?)<\/\1\2Chart>/g)) {
       const nS = (m[3].match(/<(?:\w+:)?ser>/g) || []).length;
       const fora = m[3].replace(/<((?:\w+:)?)ser>[\s\S]*?<\/\1ser>/g, '');
       if (/<(?:\w+:)?showDataLabelsRange\s+val="(1|true)"/.test(fora)) for (let j = 0; j < nS; j++) grupoMostra.set(iS + j, true);
@@ -596,7 +598,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
     const ns = nsDaRaiz(dx);
     for (const an of ancorasEmOrdem(dx)) {
       ordem++;
-      let el = elementoDaAncora(an.dentro);
+      let eqDela = null, el = elementoDaAncora(an.dentro);
       let tipo = tipoDoElemento(el);
       /* v0.6.5: bloco "AlternateContent" no topo: segmentação de dados fica fora; o resto usa a versão compatível */
       if (tipo === 'AlternateContent') {
@@ -604,7 +606,8 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
         const fb = /<(?:\w+:)?Fallback\b[^>]*>([\s\S]*?)<\/(?:\w+:)?Fallback>/.exec(el);
         const ch = /<(?:\w+:)?Choice\b[^>]*>([\s\S]*?)<\/(?:\w+:)?Choice>/.exec(el);
         /* v0.6.18 (D-44): o gráfico novo (cx) usa o quadro do Choice; os outros, o do Choice se o app entende, senão o Fallback */
-        el = ((ch && /^\s*<(?:\w+:)?(sp|grpSp|cxnSp|pic|graphicFrame)\b/.test(ch[1]) && !/contentPart/.test(ch[1]) ? ch[1] : fb ? fb[1] : '') || '').trim();
+        if (ch && /<m:oMath\b/.test(ch[1])) { try { eqDela = doExcel(ch[1], (n) => { const i = ['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].indexOf({ tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' }[n] || n); return tema && tema[i]; }); } catch { eqDela = null; } } /* v0.6.339: a equação do Excel */
+        el = eqDela && fb ? fb[1].trim() : ((ch && /^\s*<(?:\w+:)?(sp|grpSp|cxnSp|pic|graphicFrame)\b/.test(ch[1]) && !/contentPart/.test(ch[1]) ? ch[1] : fb ? fb[1] : '') || '').trim();
         tipo = tipoDoElemento(el);
         if (!el) { fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
       }
@@ -614,7 +617,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
       /* v0.6.3: figuras (imagens) presas a células */
       if (tipo === 'pic') {
         const f = await lerFiguraDaAncora(zip, relsD, an, aba);
-        if (f.obj) objs.push({ ...f.obj, ordem }); else fora.push({ motivo: f.fora, imagem: true });
+        if (f.obj) objs.push({ ...f.obj, ...(eqDela ? { eq: eqDela } : {}), ordem }); else fora.push({ motivo: f.fora, imagem: true });
         if (f.animada) fora.push({ motivo: 'GIF animado: a figura veio parada, só com o primeiro quadro', gif: true });
         continue;
       }
@@ -622,7 +625,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
         const gf = /<(?:\w+:)?chart\b[^>]*\b(?:r:)?id="([^"]+)"/.exec(el);
         if (!gf) { if (/<cx:chart\b|chartex/i.test(el)) fora.push({ motivo: 'tipo novo do Excel (cascata, funil, mapa...)' }); else if (/\/diagram"/.test(el)) { /* v0.6.318: o SmartArt aparece, como grupo de formas; ao salvar volta o de verdade */
             nSa++; let g = null; try { g = await grupoDoSmartArt(el, { relsD, zip, geo, lerRelsDe }); } catch { /* fica como antes: não aparece, e volta ao salvar */ }
-            const fm = g && await lerFormaDaAncora(g.xml, { zip, relsD: g.rels, tema, fontes, aba, geo, ed: an.ed, ns }), ob = fm && fm.obj && { ...comLugares(fm.obj, g.lugares), nome: g.nome }; if (ob) { objs.push({ ...ob, sa: chaveDoSa(r.alvo, nSa), ordem }); continue; }
+            const fm = g && await lerFormaDaAncora(g.xml, { zip, relsD: g.rels, tema, fontes, aba, geo, ed: an.ed, ns }), ob = fm && fm.obj && { ...comLugares(fm.obj, g.lugares), nome: g.nome }; if (ob) { objs.push({ ...ob, sa: chaveDoSa(r.alvo, nSa), ...(g.estado ? { saE: g.estado } : {}), ordem }); continue; }
             fora.push({ item: 'SmartArt da planilha', sa: chaveDoSa(r.alvo, nSa), motivo: 'não aparece aqui, mas volta ao salvar como Excel' }); } else fora.push({ item: 'Objetos do desenho', motivo: 'tipo que o Vértice Docs não abre' }); continue; }
         const g = await graficoDoRid(zip, relsD, gf[1], tema, geo, lerRelsDe, fontes, aba);
         if (!g) continue;
@@ -635,7 +638,7 @@ export async function lerGraficosAba(zip, relsAba, aba, lerRelsDe, tema, fontes 
         const fm = await lerFormaDaAncora(el, { zip, relsD, tema, fontes, aba, geo, ed: an.ed, ns });
         for (const x of fm.fora) fora.push({ forma: true, ...x });
         if (fm.aprox) fora.push({ forma: true, item: 'Formas com desenho que o Vértice Docs ainda não tem', qtd: fm.aprox, motivo: 'vieram como retângulo' });
-        if (fm.obj) objs.push({ ...fm.obj, ordem });
+        if (fm.obj) objs.push({ ...fm.obj, ...(eqDela ? { eq: eqDela } : {}), ordem });
         /* gráficos que estavam dentro do grupo: saem soltos, no mesmo lugar */
         for (const [k, gq] of fm.graficos.entries()) {
           const an2 = ancoraMais(aba, geo.l, geo.c, geo.dx, geo.dy, gq.x, gq.y);
@@ -782,6 +785,7 @@ function marcadorXml(m, corPadrao) {
 /**
  * Plano → XML (c:chartSpace). ctx: { textoRef(ref) → 'Aba'!$A$1:$A$5 | null, efc (g do EFCdocs para a extensão) }
  */
+const vista3D = (P) => { const G = P.grupos.find((q) => q.tipo === 'surface'); return !G ? '' : G.topo ? '<c:view3D><c:rotX val="90"/><c:rotY val="0"/><c:rAngAx val="0"/><c:perspective val="0"/></c:view3D>' : `<c:view3D><c:rotX val="${Math.round(G.rotX ?? 15)}"/><c:rotY val="${Math.round(G.rotY ?? 20)}"/><c:rAngAx val="0"/><c:perspective val="30"/></c:view3D>`; }; /* v0.6.339 */
 export function xmlDoPlano(P0, ctx = {}) {
   const P = materializarCores(P0);
   const tr = ctx.textoRef || ((r) => (typeof r === 'string' ? r : null));
@@ -832,6 +836,7 @@ export function xmlDoPlano(P0, ctx = {}) {
     const vals = valRef ? `<c:${nomeVal}><c:numRef><c:f>${escapar(valRef)}</c:f>${numCache(S.vals.num || [], S.vals.fmt)}</c:numRef></c:${nomeVal}>` : `<c:${nomeVal}>${numCache(S.vals.num || [], S.vals.fmt, 'numLit')}</c:${nomeVal}>`;
     const ini = `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${tx}${sp}`;
     if (G.tipo === 'bar') return `${ini}<c:invertIfNegative val="0"/>${pts}${dLbls}${tend}${erroB}${cat}${vals}${extRot}</c:ser>`;
+    if (G.tipo === 'surface') return `${ini}${cat}${vals}</c:ser>`; /* v0.6.339 */
     if (G.tipo === 'area') return `${ini}${pts}${dLbls}${tend}${cat}${vals}${extRot}</c:ser>`;
     if (G.tipo === 'pie' || G.tipo === 'doughnut') return `${ini}${S.explodir ? `<c:explosion val="${Math.round(S.explodir)}"/>` : ''}${pts}${dLbls}${cat}${vals}${extRot}</c:ser>`;
     /* v0.6.332 */
@@ -853,6 +858,7 @@ export function xmlDoPlano(P0, ctx = {}) {
     else if (G.tipo === 'radar') plot += `<c:radarChart><c:radarStyle val="${/^(standard|marker|filled)$/.test(G.estilo) ? G.estilo : 'marker'}"/><c:varyColors val="0"/>${ser}${ax}</c:radarChart>`;
     else if (G.tipo === 'bubble') plot += `<c:bubbleChart><c:varyColors val="0"/>${ser}<c:bubbleScale val="${Math.max(0, Math.min(300, Math.round(G.escala ?? 100)))}"/><c:showNegBubbles val="${G.negativas ? 1 : 0}"/>${G.porLado ? '<c:sizeRepresents val="w"/>' : ''}${ax}</c:bubbleChart>`;
     else if (G.tipo === 'stock') { const br = G.barras, q = (b) => (b ? spPr(b.preench, b.contorno) : ''); plot += `<c:stockChart>${ser}${G.minMax === false ? '' : `<c:hiLowLines>${spPr(null, G.linhaMinMax || { t: 'solido', cor: '#5b6b76', larg: 1 })}</c:hiLowLines>`}${br ? `<c:upDownBars><c:gapWidth val="${Math.round(br.espaco ?? 150)}"/><c:upBars>${q(br.alta)}</c:upBars><c:downBars>${q(br.baixa)}</c:downBars></c:upDownBars>` : ''}${ax}</c:stockChart>`; }
+    else if (G.tipo === 'surface') { const tg = G.topo ? 'surfaceChart' : 'surface3DChart'; plot += `<c:${tg}><c:wireframe val="${G.arame ? 1 : 0}"/>${ser}${(G.faixas || []).some(Boolean) ? `<c:bandFmts>${G.faixas.map((q, i) => (q ? `<c:bandFmt><c:idx val="${i}"/>${spPr(q, null)}</c:bandFmt>` : '')).join('')}</c:bandFmts>` : ''}${ax}<c:axId val="555555"/></c:${tg}>`; }
     else if (G.tipo === 'gauge') plot += xmlVelocimetro(G, () => idx++);
   }
   /* linhas de referência (meta, LSC, média, LIC, 80%) como séries de linha escritas */
@@ -875,6 +881,7 @@ export function xmlDoPlano(P0, ctx = {}) {
     const E = P.eixos || {};
     plot += eixoXml(E.x || { tipo: 'cat' }, A1, A2, horiz ? 'l' : 'b', disp ? 'val' : 'cat');
     plot += eixoXml(E.y || { tipo: 'val' }, A2, A1, horiz ? 'b' : 'l', 'val');
+    const sup = P.grupos.find((G) => G.tipo === 'surface'); if (sup) plot += eixoXml({ ...(sup.eixoS || {}), grade: null }, 555555, A1, 'b', 'cat').replace(/<(\/?)c:catAx>/g, '<$1c:serAx>').replace(/<c:auto .*?(?=<\/c:serAx>)/, '').replace('<c:tickLblPos val="low"/>', '<c:tickLblPos val="nextTo"/>');
     if (P.grupos.some((G) => G.eixo2)) {
       plot += eixoXml({ ...(E.x2 || { tipo: 'cat' }), apagado: E.x2 ? E.x2.apagado ?? true : true }, A3, A4, horiz ? 'l' : 'b', 'cat');
       plot += eixoXml({ ...(E.y2 || { tipo: 'val', grade: null }), cruza: 'max' }, A4, A3, horiz ? 't' : 'r', 'val');
@@ -887,7 +894,7 @@ export function xmlDoPlano(P0, ctx = {}) {
   const efc = ctx.efc ? `<c:extLst><c:ext uri="${URI_EFC}" xmlns:efc="urn:efcdocs:grafico"><efc:g>${escapar(JSON.stringify(ctx.efc))}</efc:g></c:ext></c:extLst>` : '';
   const titulo = P.titulo && (P.titulo.texto || P.titulo.texto === null || P.titulo.ref) ? tituloXml(P.titulo, { tam: P.nativo ? 14 : 14, negrito: true, cor: f.cor }, tr) : '';
   return `${XML_CAB}<c:chartSpace xmlns:c="${NS_C}" xmlns:a="${NS_A}" xmlns:r="${NS_R}"><c:roundedCorners val="${fundo.cantos ? 1 : 0}"/>` +
-    `<c:chart>${titulo}<c:autoTitleDeleted val="${titulo ? 0 : 1}"/><c:plotArea>${layoutXml(area.lay) || '<c:layout/>'}${plot}${spPr(area.preench, area.borda)}</c:plotArea>${leg}<c:plotVisOnly val="${P.soVisiveis === false ? 0 : 1}"/><c:dispBlanksAs val="${P.vazio === 'zero' ? 'zero' : P.vazio === 'span' ? 'span' : 'gap'}"/></c:chart>` +
+    `<c:chart>${titulo}<c:autoTitleDeleted val="${titulo ? 0 : 1}"/>${vista3D(P)}<c:plotArea>${layoutXml(area.lay) || '<c:layout/>'}${plot}${spPr(area.preench, area.borda)}</c:plotArea>${leg}<c:plotVisOnly val="${P.soVisiveis === false ? 0 : 1}"/><c:dispBlanksAs val="${P.vazio === 'zero' ? 'zero' : P.vazio === 'span' ? 'span' : 'gap'}"/></c:chart>` +
     spPr(fundo.preench || (P.nativo ? { t: 'solido', cor: '#ffffff' } : null), fundo.borda || (P.nativo ? { t: 'solido', cor: '#d2d9e0', larg: 0.75 } : null), fundo.efeito) +
     txPr({ tam: f.tam || (P.nativo ? 9 : undefined), cor: f.cor || (P.nativo ? '#3a4a55' : undefined) }) +
     `${efc}</c:chartSpace>`;

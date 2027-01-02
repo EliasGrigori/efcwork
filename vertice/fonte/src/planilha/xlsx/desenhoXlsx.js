@@ -1,7 +1,7 @@
 /* EFCdocs v0.6.5 — o desenho de uma aba (xl/drawings/drawingN.xml): gráficos, imagens, formas e botões, NA ORDEM da aba
    (o primeiro fica embaixo, o último em cima, como no Excel). */
 import { ancoraComPainel } from '../organizar.js'; import { extDaFigura, RX_FIGURA } from '../../nucleo/figuras.js'; /* v0.6.259 */
-import { escapar, XML_CAB } from './xml.js';
+import { escapar, XML_CAB } from './xml.js'; import { blocoDoExcel, ehEq } from '../equacaoPl.js'; import { limparEstado, saIntacto, smartArtParaExcel } from '../smartArtPl.js';
 import { xmlDaAparencia } from '../imagemAparencia.js';
 import { xmlDoGraficoObjeto, frameDoGrafico, comFormasDoGrafico, lerFaixaDoLivro, NS_A, NS_R, NS_XDR } from './graficosXlsx.js';
 import { xmlDoCx, frameDoCx, REL_CX } from './cxXlsx.js'; import { coresCx, estiloCx, nomeador } from './cxPartes.js';
@@ -19,7 +19,7 @@ const deBase64 = (b64) => { const s = atob(b64); const u = new Uint8Array(s.leng
 export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = null) {
   const lista = (aba.objs || []).filter((o) => o.tipo === 'grafico' || o.tipo === 'imagem' || o.tipo === 'forma' || o.tipo === 'botao');
   if (!lista.length) return null;
-  const charts = [], midias = [], rels = [], ancoras = [];
+  const diagramas = [], charts = [], midias = [], rels = [], ancoras = [];
   const ns = { xdr: NS_XDR, a: NS_A, r: NS_R };
   let id = 1, nRel = 0, formas = 0, botoes = 0;
   const novoId = () => ++id;
@@ -96,11 +96,13 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
       const rid = novoRel();
       rels.push({ id: rid, tipo: 'image', alvo: md.alvo });
       const k = novoId(), ap = xmlDaAparencia(o); /* v0.6.191 (F136): corte (srcRect), giro e espelho (xfrm) e moldura (ln) */
-      ancoras.push(ancoraComPainel(ancoraXml(aba, o, `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k}" name="Imagem ${k}" descr="${escapar(o.nome || '', true)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
+      const pic = `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k}" name="Imagem ${k}" descr="${escapar(o.nome || '', true)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
         `<xdr:blipFill><a:blip r:embed="${rid}"/>${ap.srcRect}<a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
-        `<xdr:spPr><a:xfrm${ap.xfrm}><a:off x="0" y="0"/><a:ext cx="${Math.round(o.w * 9525)}" cy="${Math.round(o.h * 9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${ap.ln}</xdr:spPr></xdr:pic>`), o));
+        `<xdr:spPr><a:xfrm${ap.xfrm}><a:off x="0" y="0"/><a:ext cx="${Math.round(o.w * 9525)}" cy="${Math.round(o.h * 9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${ap.ln}</xdr:spPr></xdr:pic>`;
+      ancoras.push(ancoraComPainel(ancoraXml(aba, o, ehEq(o.eq) ? blocoDoExcel(o, novoId(), pic) : pic), o)); /* v0.6.339: a equação vai de verdade */
       continue;
     }
+    if (o.saE && !o.sa && saIntacto(o)) { const e = limparEstado(o.saE); if (e) { cacheImg.nSa = (cacheImg.nSa || 0) + 1; const sa = smartArtParaExcel(c, { ...o, saE: e }, cacheImg.nSa, novoId(), novoRel); ancoras.push(ancoraComPainel(ancoraXml(aba, o, sa.quadro), o)); rels.push(...sa.rels.map((r) => ({ ...r, tipoInteiro: r.tipo }))); diagramas.push(...sa.partes); formas++; continue; } } /* v0.6.339 */
     const f = o.tipo === 'botao' ? formaDoBotao(o) : o;
     const doGrupo = dentroDe.get(o.id) || {};
     const r = gravarForma(f, { aba, nomeDaAba, novoId, novoRel, novaMidia, lerLigado, graficoDoGrupo: (k) => (doGrupo[k] ? parteDoGrafico(doGrupo[k]) : null) });
@@ -119,7 +121,7 @@ export function gravarDesenhoAba(c, motor, aba, abaId, n0Chart, n0Img, cache = n
   const drawing = `${XML_CAB}<xdr:wsDr ${nsTxt}>${ancoras.join('')}</xdr:wsDr>`;
   const TIPO = { chart: `${NS_R}/chart`, image: `${NS_R}/image`, hyperlink: `${NS_R}/hyperlink`, chartEx: REL_CX };
   const relsXml = `${XML_CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-    rels.map((r) => `<Relationship Id="${r.id}" Type="${TIPO[r.tipo]}" Target="${escapar(r.alvo, true)}"${r.externo ? ' TargetMode="External"' : ''}/>`).join('') + '</Relationships>';
+    rels.map((r) => `<Relationship Id="${r.id}" Type="${r.tipoInteiro || TIPO[r.tipo]}" Target="${escapar(r.alvo, true)}"${r.externo ? ' TargetMode="External"' : ''}/>`).join('') + '</Relationships>';
   void letraCol;
-  return { drawing, rels: relsXml, charts, midias, formas, botoes };
+  return { drawing, rels: relsXml, charts, midias, formas, botoes, diagramas };
 }

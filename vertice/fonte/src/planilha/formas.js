@@ -658,6 +658,7 @@ export function limparForma(o, base) {
   if (o.ed === 'oneCell' || o.ed === 'absolute' || o.ed === 'twoCell') f.ed = o.ed;
   if (o.trava) f.trava = true;
   if (typeof o.sa === 'string' && o.sa.length < 200 && /^[\w./#-]+$/.test(o.sa)) f.sa = o.sa; /* v0.6.318: veio de um SmartArt do Excel */
+  if (o.saE && typeof o.saE === 'object' && o.saE.layout && Array.isArray(o.saE.nos) && o.saE.nos.length && o.saE.nos.length <= 60) { f.saE = { layout: String(o.saE.layout).slice(0, 40), cores: String(o.saE.cores || '').slice(0, 40), nos: o.saE.nos }; if (typeof o.saSig === 'string') f.saSig = o.saSig.slice(0, 40); } /* v0.6.339 */
   /* v0.6.8: grupo do Excel com gráfico dentro (o gráfico volta para dentro do grupo se nenhum dos dois mudou de lugar) */
   if (typeof o.grTok === 'string' && o.grTok.length < 40 && f.xo) { f.grTok = o.grTok; if (Array.isArray(o.grP0) && o.grP0.length === 6 && o.grP0.every((x) => typeof x === 'number')) f.grP0 = o.grP0; }
   return f;

@@ -21,6 +21,7 @@ export const estilosDoGrafico = () => `${CAB_ODS}<office:document-styles ${NS_OD
 
 /** P: o plano; w e h em px; nomes(aba) → o nome da aba, ou null se não existe. Devolve o XML do objeto, ou null se não dá. */
 export function graficoParaOds(P, w, h, temAba, familia = '') {
+  if (P.grupos.some((G) => G.tipo === 'surface')) P = { ...P, grupos: P.grupos.map((G) => (G.tipo === 'surface' ? { tipo: 'bar', dir: 'col', agrup: 'clustered', espaco: 60, sobrepor: 0, series: G.series } : G)) }; /* v0.6.339: o LibreOffice não tem superfície: vai como colunas */
   let todas = seriesDe(P).filter(({ G }) => CLASSE[G.tipo]); /* v0.6.332: ações: Abertura, Mínimo, Máximo, Fechamento */ for (const G of P.grupos) if (G.tipo === 'stock') { const q = todas.filter((x) => x.G === G), o = q.length === 4 ? [q[0], q[2], q[1], q[3]] : q.length === 3 ? [q[1], q[0], q[2]] : q; todas = [...todas.filter((x) => x.G !== G), ...o]; }
   if (!todas.length) return null;
   const refTx = (r) => { const [a, b = a] = String(r.fx).split(':'); const n = abaOds(r.aba); return `${n}.${a}:${n}.${b}`; }, boa = (r) => !!(r && r.fx && r.aba && temAba(r.aba) && lerChave(String(r.fx).split(':')[0]));

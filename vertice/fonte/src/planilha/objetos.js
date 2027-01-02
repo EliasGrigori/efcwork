@@ -44,7 +44,7 @@ function semPainel(lista) {
     ids.add(o.id);
     if (o.tipo === 'forma') {
       const f = limparForma(o, { id: String(o.id), l: clamp(Math.round(num(o.l, 0)), 0, MAX_LIN - 1), c: clamp(Math.round(num(o.c, 0)), 0, MAX_COL - 1), dx: folgaDe(o, 'dx', 'c'), dy: folgaDe(o, 'dy', 'l') });
-      if (f) { if (o.xoRels && typeof o.xoRels === 'object' && f.xo) f.xoRels = o.xoRels; out.push(f); }
+      if (f) { if (o.xoRels && typeof o.xoRels === 'object' && f.xo) f.xoRels = o.xoRels; if (typeof o.eq === 'string' && o.eq.length < 60000) f.eq = o.eq; out.push(f); }
       continue;
     }
     if (o.tipo === 'imagem') {
@@ -54,7 +54,7 @@ function semPainel(lista) {
         l: clamp(Math.round(num(o.l, 0)), 0, MAX_LIN - 1), c: clamp(Math.round(num(o.c, 0)), 0, MAX_COL - 1),
         dx: folgaDe(o, 'dx', 'c'), dy: folgaDe(o, 'dy', 'l'),
         w: clamp(num(o.w, IMG.W), IMG.W_MIN, 4000), h: clamp(num(o.h, IMG.H), IMG.H_MIN, 4000),
-        src: o.src, nome: String(o.nome || '').slice(0, 200), ...limparAparencia(o), /* v0.6.191 (F136): corte, giro, espelho e moldura */
+        src: o.src, nome: String(o.nome || '').slice(0, 200), ...limparAparencia(o), ...(typeof o.eq === 'string' && o.eq.length < 60000 && /^\s*<m:oMath(?:Para)?[\s>]/.test(o.eq) ? { eq: o.eq } : {}), /* v0.6.339: equação */ /* v0.6.191 (F136): corte, giro, espelho e moldura */
       });
       continue;
     }

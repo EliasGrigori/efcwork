@@ -72,3 +72,19 @@
 .pl-nav .nav-busca { width: 100%; box-sizing: border-box; flex: none; height: 34px; border-color: var(--border); } .pl-psel.pl-nav li { display: block; padding: 0; } .pl-psel.pl-nav li.on { background: none; } .pl-nav li.on > .nav-l { background: var(--primary-soft); border-radius: 8px; } .nav-l { display: flex; align-items: center; } .nav-v { width: 30px; flex: none; } .nav-l .iconbtn { width: 30px; height: 30px; flex: none; } .nav-l .ps-it span { font-weight: 600; } .nav-sub { display: grid; padding-left: 30px; }
 .pl-nav .ps-it:hover, .pl-ac .ps-it:hover { background: var(--surface-2); border-radius: 8px; }
 .ac-lista { max-height: 340px; overflow: auto; display: grid; gap: 10px; } .ac-h { margin: 0; font-size: 13px; display: flex; gap: 8px; align-items: center; } .ac-h::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--info); } .ac-h.erro::before { background: var(--crit); } .ac-h.aviso::before { background: #f79009; } .ac-h small { color: var(--text-muted); } .ac-lista .rg-dica { margin: 2px 0 4px; } .pl-psel.pl-ac ul { max-height: none; } .ac-alt { display: flex; gap: 6px; flex: 1; padding: 4px 0; } .pl-ac i.ac-cor { flex: none; width: 26px; height: 20px; margin: 0; border-radius: 5px; display: grid; place-items: center; font-style: normal; font-size: 11px; box-shadow: inset 0 0 0 1px var(--border); }
+/* v0.6.339: Equação na planilha */
+.eq-previa { display: grid; place-items: center; min-height: 84px; max-height: 180px; overflow: auto; padding: 10px; border: 1px solid var(--border-light); border-radius: var(--r-card, 10px); background: #fff; color: #1f2d36; }
+.eq-previa .eq-ph { outline: 1px dotted #8a8f96; outline-offset: -1px; }
+.eq-jan textarea { width: 100%; resize: vertical; font-family: 'Cambria Math', 'EFC Math', 'STIX Two Math', Calibri, sans-serif; font-size: 15px; }
+.eq-opcoes { display: grid; grid-template-columns: 1.4fr 0.7fr 0.5fr 1fr; gap: 8px; align-items: end; }
+.eq-opcoes input[type="color"] { width: 100%; height: 30px; padding: 2px; }
+.eq-lista { max-height: 210px; border: 1px solid var(--border-light); border-radius: var(--r-card, 10px); padding: 6px; }
+@media (max-width: 560px) { .eq-opcoes { grid-template-columns: 1fr 1fr; } }
+/* v0.6.339: SmartArt na planilha */
+.sp-dois { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px; align-items: start; }
+.sp-linhas { display: flex; flex-direction: column; gap: 5px; max-height: 250px; overflow-y: auto; padding: 2px; }
+.sp-linha { display: flex; align-items: center; gap: 6px; }
+.sp-linha input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; }
+.sp-botoes { padding: 2px 0; }
+.sp-previa { display: grid; place-items: center; min-height: 226px; border: 1px solid var(--border-light); border-radius: var(--r-card, 10px); background: #fff; overflow: hidden; }
+@media (max-width: 560px) { .sp-dois { grid-template-columns: 1fr; } }

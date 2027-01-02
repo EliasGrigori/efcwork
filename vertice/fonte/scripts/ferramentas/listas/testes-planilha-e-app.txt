@@ -209,3 +209,5 @@ testar-organizar
 testar-organizar-cel
 testar-excel5
 testar-excel5-cel
+testar-excel6
+testar-excel6-cel

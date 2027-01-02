@@ -47,6 +47,7 @@ export const GRAFICOS_NA_FAIXA = {
   rosca: { nome: 'Rosca', ic: 'n:gRosca', dica: 'Rosca|Como a pizza, com o meio vazio.' },
   barras: { nome: 'Barras', ic: 'n:gBarras', dica: 'Barras|Como as colunas, deitadas: bom para nomes compridos.' },
   area: { nome: 'Área', ic: 'n:gArea', dica: 'Área|Como a linha, com a parte de baixo preenchida.' },
+  superficie: { nome: 'Superfície', ic: 'n:gRadar', dica: 'Superfície|Mostra como um valor muda por duas medidas, como um mapa de relevo.' },
   dispersao: { nome: 'Dispersão', ic: 'n:gDispersao', dica: 'Dispersão|Mostra a relação entre duas medidas.' },
 };
-export const OUTROS_GRAFICOS = ['combinado', 'pareto', 'controle', 'histograma', 'velocimetro', 'radar', 'bolhas', 'acoes'];
+export const OUTROS_GRAFICOS = ['combinado', 'pareto', 'controle', 'histograma', 'velocimetro', 'radar', 'bolhas', 'acoes', 'superficie'];

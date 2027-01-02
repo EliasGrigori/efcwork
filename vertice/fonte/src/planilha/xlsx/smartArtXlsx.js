@@ -14,13 +14,14 @@ async function coresDe(rel, relsD, zip) { const r = relsD.get(at(rel, 'r:cs') ||
 /** o desenho (dsp:drawing) do quadro, com a parte dele, ou o montado pelos dados; null se não há */
 async function desenhoDoQuadro(el, relsD, zip, w, h) {
   const rel = /<(?:\w+:)?relIds\b[^>]*>/.exec(el); if (!rel) return null; const dm = relsD.get(at(rel[0], 'r:dm') || ''), dados = dm && dm.alvo ? await zip.texto(dm.alvo) : ''; if (!dados) return null;
-  const id = (/<(?:\w+:)?dataModelExt\b[^>]*?\brelId="([^"]*)"/.exec(dados) || [])[1], dr = id && relsD.get(id), x = dr && dr.alvo ? await zip.texto(dr.alvo) : ''; if (x && /<dsp:sp\b/.test(x)) return { d: x, parte: dr.alvo, cores: await coresDe(rel[0], relsD, zip) };
-  const D = await import('../../documento/smartArtDoc.js'), e = D.lerDados(dados); if (!e || !e.nos || !e.nos.length) return null;
-  const W = w * 0.75, H = h * 0.75; return { d: D.desenhoXml(D.formasPara(e, W, H), W, H) };
+  const id = (/<(?:\w+:)?dataModelExt\b[^>]*?\brelId="([^"]*)"/.exec(dados) || [])[1], dr = id && relsD.get(id), x = dr && dr.alvo ? await zip.texto(dr.alvo) : '', D = await import('../../documento/smartArtDoc.js'), e = D.lerDados(dados), Ly = await import('../../documento/smartArtLayouts.js'), estado = e && e.nos && e.nos.length && Ly.layoutPorUnique(e.loTypeId) ? { layout: e.layout, cores: e.cores, nos: e.nos } : null; /* v0.6.339: com um layout que o Vértice tem, dá para mudar os textos aqui */
+  if (x && /<dsp:sp\b/.test(x)) return { d: x, parte: dr.alvo, estado, cores: await coresDe(rel[0], relsD, zip) };
+  if (!e || !e.nos || !e.nos.length) return null;
+  const W = w * 0.75, H = h * 0.75; return { estado, d: D.desenhoXml(D.formasPara(e, W, H), W, H) };
 }
 /** o quadro do SmartArt → { xml: o grupo de formas (xdr:grpSp), lugares } ou null */
-export async function grupoDoSmartArt(el, { relsD, zip, geo, lerRelsDe }) {
-  const q0 = await desenhoDoQuadro(el, relsD, zip, geo.w, geo.h); if (!q0) return null; const d = q0.d, rels = q0.parte ? await lerRelsDe(q0.parte) : new Map(); const formas = [...d.matchAll(/<dsp:sp\b[\s\S]*?<\/dsp:sp>/g)].map((m) => m[0]); if (!formas.length || formas.length > 200) return null;
+export async function grupoDoSmartArt(el, { relsD, zip, geo, lerRelsDe, pronto = null }) {
+  const q0 = pronto || await desenhoDoQuadro(el, relsD, zip, geo.w, geo.h); if (!q0) return null; const d = q0.d, rels = q0.parte ? await lerRelsDe(q0.parte) : new Map(); const formas = [...d.matchAll(/<dsp:sp\b[\s\S]*?<\/dsp:sp>/g)].map((m) => m[0]); if (!formas.length || formas.length > 200) return null;
   const lugares = [], W = Math.round(geo.w * EMU), H = Math.round(geo.h * EMU), cnv = (/<(?:\w+:)?cNvPr\b[^>]*>/.exec(el) || [''])[0], nome = at(cnv, 'name') || 'SmartArt', alt = at(cnv, 'descr');
   const base = /<dsp:grpSpPr>[\s\S]*?<a:chExt cx="(\d+)" cy="(\d+)"/.exec(d), cw = base && +base[1] ? +base[1] : W, ch = base && +base[2] ? +base[2] : H;
   const corpo = formas.map((f, k) => {
@@ -28,7 +29,7 @@ export async function grupoDoSmartArt(el, { relsD, zip, geo, lerRelsDe }) {
     const fundo = (/<a:solidFill>\s*<a:schemeClr val="(\w+)"/.exec(sp) || [])[1], letra = (/<a:fontRef\b[^>]*>\s*<a:schemeClr val="(\w+)"\s*\/?>/.exec(f) || [])[1]; if (q0.cores && fundo && fundo === letra) f = f.replace(/(<a:fontRef\b[^>]*>)[\s\S]*?(<\/a:fontRef>)/, (q, a, b) => a + q0.cores + b);
     return f.replace(tx, '').replace(/^<dsp:sp\b[^>]*>/, '<dsp:sp macro="" textlink="">').replace(/<dsp:cNvPr\b[^>]*?(\/?)>/, (q, fim) => `<dsp:cNvPr id="${k + 2}" name="Forma ${k + 1}"${fim}>`).replace(/<a:hlinkClick\b[^>]*?(?:\/>|>[\s\S]*?<\/a:hlinkClick>)/g, '').replace(/(<\/?)dsp:/g, '$1xdr:');
   }).join('');
-  return { lugares, rels, nome: desc(nome).slice(0, 120), xml: `<xdr:grpSp><xdr:nvGrpSpPr><xdr:cNvPr id="1" name="${esc(nome)}"${alt ? ` descr="${esc(alt)}"` : ''}/><xdr:cNvGrpSpPr/></xdr:nvGrpSpPr><xdr:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${W}" cy="${H}"/><a:chOff x="0" y="0"/><a:chExt cx="${cw}" cy="${ch}"/></a:xfrm></xdr:grpSpPr>${corpo}</xdr:grpSp>` };
+  return { lugares, rels, estado: q0.estado || null, nome: desc(nome).slice(0, 120), xml: `<xdr:grpSp><xdr:nvGrpSpPr><xdr:cNvPr id="1" name="${esc(nome)}"${alt ? ` descr="${esc(alt)}"` : ''}/><xdr:cNvGrpSpPr/></xdr:nvGrpSpPr><xdr:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${W}" cy="${H}"/><a:chOff x="0" y="0"/><a:chExt cx="${cw}" cy="${ch}"/></a:xfrm></xdr:grpSpPr>${corpo}</xdr:grpSp>` };
 }
 /** põe o lugar do texto em cada forma do grupo lido */
 export function comLugares(obj, lugares) { if (!obj || obj.partes.length !== lugares.length) return obj; return { ...obj, partes: obj.partes.map((p, k) => { const q = lugares[k]; return !q || !p.texto ? p : { ...p, texto: { ...p.texto, cx: q.cx, ...(q.rot ? { rotT: (p.texto.rotT || 0) + q.rot } : {}) } }; }) }; }

@@ -3,12 +3,14 @@
    x = { c, abaId, aba, motor, ativa, faixa, faixas, mudar, cx, ed, regiao(l, c), area(), trocarAba, trata, somenteLeitura } */
 import { createElement, lazy, Suspense } from 'react';
 import { limparAvancado } from './filtroAvancado.js';
-import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inserirCaixas } from './caixaCelula.js'; import * as L from './limparMais.js'; import { estiloVisto } from './grade.js'; import { largPadrao } from './modelo.js'; import * as OG from './organizar.js'; import { idObjeto, novaImagem } from './objetos.js'; import { novaForma } from './formas.js'; import { WORDART } from './menusVivos.js';
+import { lerEndereco, normalFaixa, textoFaixa } from './ref.js'; import { inserirCaixas } from './caixaCelula.js'; import * as L from './limparMais.js'; import { estiloVisto } from './grade.js'; import { largPadrao } from './modelo.js'; import * as OG from './organizar.js'; import { idObjeto, normalizarObjetos, novaImagem } from './objetos.js'; import { novaForma } from './formas.js'; import { WORDART } from './menusVivos.js';
 
 const preguica = (nome) => { const L = lazy(() => import('./excel4Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
 const JanelaFiltroAvancado = preguica('JanelaFiltroAvancado'), JanelaAnalise = preguica('JanelaAnalise'), JanelaNovoEstilo = preguica('JanelaNovoEstilo'), JanelaTema = preguica('JanelaTema'); export const PainelSelecao = preguica('PainelSelecao');
 const preguica5 = (nome) => { const L = lazy(() => import('./excel5Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
 const JanelaObter = preguica5('JanelaObter'), JanelaIcones = preguica5('JanelaIcones'), JanelaSinonimos = preguica5('JanelaSinonimos'); export const PainelNavegacao = preguica5('PainelNavegacao'), PainelAcessibilidade = preguica5('PainelAcessibilidade'); /* v0.6.338 */
+const preguica6 = (nome) => { const L = lazy(() => import('./excel6Ui.jsx').then((m) => ({ default: m[nome] }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); };
+const JanelaEquacao = preguica6('JanelaEquacao'), JanelaSmartArtPl = preguica6('JanelaSmartArtPl'); /* v0.6.339 */
 const JanelaSolver = (() => { const L = lazy(() => import('./solverUi.jsx').then((m) => ({ default: m.JanelaSolver }))); return (p) => createElement(Suspense, { fallback: null }, createElement(L, p)); })();
 
 /** A lista que o Filtro Avançado sugere: a seleção, a que já está filtrada ou a região em volta; os critérios: o bloco de cima ou do lado com um título igual. */
@@ -31,6 +33,9 @@ export function tratarExcel4(id, x) {
     /* v0.6.338 */
     case 'dados.obter': return abrir(JanelaObter, {});
     case 'inserir.iconePl': return abrir(JanelaIcones, { aoInserir: (svg, nome) => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').drawImage(im, 0, 0, 256, 256); x.porObjeto(novaImagem({ src: cv.toDataURL('image/png'), nome: nome[0].toUpperCase() + nome.slice(1), w: 72, h: 72 }, x.ancora()), 'Inserir ícone'); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); } });
+    /* v0.6.339 */
+    case 'inserir.equacaoPl': return abrir(JanelaEquacao, { aoInserir: (d) => x.porObjeto({ ...novaImagem(d, x.ancora()), eq: d.eq }, 'Inserir equação') });
+    case 'inserir.smartArtPl': return abrir(JanelaSmartArtPl, { c: x.c, aoOk: async (e) => { const S = await import('./smartArtPl.js'), o = await S.objetoSmartArt(x.c, x.aba, e, { ...x.ancora(), w: 480, h: 280 }, idObjeto()); return o ? x.porObjeto(S.comSigSa(normalizarObjetos([o])[0]), 'Inserir SmartArt') : false; } });
     case 'inserir.wordArtPl': return tratarExcel4('inserir.wordArtPl|azul', x);
     case 'exibir.navegacaoPl': x.painel('nav'); return true;
     case 'revisao.acessibilidadePl': x.painel('ac'); return true;
@@ -67,6 +72,12 @@ export function tratarExcel4(id, x) {
       return undefined;
     }
   }
+}
+/** v0.6.339: dois cliques num objeto que tem janela própria (equação). true = abriu. */
+export function abrirObjetoEspecial(o, { c, aba, cx, objs, gravarObjs, excluir }) {
+  if (o.tipo === 'imagem' && o.eq) { cx.perguntar({ Componente: JanelaEquacao, props: { eq: o.eq, aoExcluir: () => excluir(o), aoInserir: (d) => gravarObjs(objs.map((q) => (q.id === o.id ? { ...q, src: d.src, eq: d.eq, nome: d.nome, w: d.w, h: d.h } : q)), 'Mudar a equação') } }); return true; }
+  if (o.tipo === 'forma' && o.saE) { cx.perguntar({ Componente: JanelaSmartArtPl, props: { c, estado: o.saE, w: o.w, h: o.h, aoExcluir: () => excluir(o), aoOk: async (e) => { const S = await import('./smartArtPl.js'), { l, c: cc, dx, dy, w, h } = o, n = await S.objetoSmartArt(c, aba, e, { l, c: cc, dx, dy, w, h }, o.id); if (!n) return false; const k = S.comSigSa(normalizarObjetos([{ ...n, ...(o.nm ? { nm: o.nm } : {}), ...(o.grp ? { grp: o.grp } : {}) }])[0]); gravarObjs(objs.map((q) => (q.id === o.id ? k : q)), 'Mudar o SmartArt'); return true; } } }); return true; }
+  return false;
 }
 /** Dados › Limpar, quando quem escondeu as linhas foi o Filtro Avançado. */
 export function limparFiltroAvancado({ aba, abaId, mudar, cx }) { if (!aba.filA || !aba.ocF) return false; mudar(limparAvancado(aba, abaId), 'Limpar filtro'); cx.avisar('Todas as linhas voltaram.', { ic: 'filtro' }); return true; }

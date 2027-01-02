@@ -58,14 +58,14 @@ const FAIXAS = {
        Nova aba, Inserir linha e Inserir coluna moram em Página Inicial › Células › Inserir, como no Excel. */
     { id: 'inserir', nome: 'Inserir', grupos: [
       { nome: 'Tabelas', itens: [['g', 'dados.dinamica'], ['g', 'inserir.tabela']] }, /* v0.6.333: Caixa de Seleção */
-      { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['g', 'inserir.formas'], ['col', ['inserir.iconePl', 'inserir.caixaSelecao']]] }, /* v0.6.338: Ícones */
+      { nome: 'Ilustrações', itens: [['g', 'inserir.imagem'], ['g', 'inserir.formas'], ['col', ['inserir.iconePl', 'inserir.smartArtPl', 'inserir.caixaSelecao']]] }, /* v0.6.338: Ícones */
       { nome: 'Gráficos', itens: [['g', 'inserir.grafico'], ['pilha', [
         [['v', 'inserir.grafico|colunas'], ['v', 'inserir.grafico|linha'], ['v', 'inserir.grafico|pizza'], ['v', 'inserir.grafico|rosca'], ['menu', 'graficosBolsa']], /* v0.6.332: Radar, Bolhas e Ações */
         [['v', 'inserir.grafico|barras'], ['v', 'inserir.grafico|area'], ['v', 'inserir.grafico|dispersao'], ['menu', 'outrosGraficos']]]]] },
       { nome: 'Minigráficos', itens: [['col', [['r', 'mini.linha', 'Linha'], ['r', 'mini.coluna', 'Coluna'], ['r', 'mini.ganho', 'Ganhos/Perdas']]]] }, { nome: 'Filtros', itens: [['g', 'inserir.segmentacao', 'Segmentação de Dados'], ['g', 'inserir.linhaTempo', 'Linha do Tempo']] }, /* v0.6.42 (S2); v0.6.63: depois de Gráficos, como no Excel */
       { nome: 'Links', itens: [['g', 'inserir.link'], ['col', ['inserir.tirarLink']]] },
       { nome: 'Comentários', itens: [['g', 'editar.comentar']] },
-      { nome: 'Texto', itens: [['g', 'inserir.caixaTexto'], ['g', 'impressao.cabecalho', 'Cabeçalho e Rodapé'], ['col', ['inserir.assinatura', ['menu', 'wordArtPl']]]] }, { nome: 'Símbolos', itens: [['gm', 'simboloPl']] }, /* v0.6.195 (R51): Texto e Símbolos do Excel 365 */
+      { nome: 'Texto', itens: [['g', 'inserir.caixaTexto'], ['g', 'impressao.cabecalho', 'Cabeçalho e Rodapé'], ['col', ['inserir.assinatura', ['menu', 'wordArtPl']]]] }, { nome: 'Símbolos', itens: [['col', ['inserir.equacaoPl', ['menu', 'simboloPl']]]] }, /* v0.6.195 (R51): Texto e Símbolos do Excel 365 */
       { nome: 'Do Vértice', itens: [['g', 'inserir.painel'], ['col', ['inserir.status', 'inserir.botao', 'inserir.foto']]] }] },
     /* v0.6.21 parte 3 (R25): Layout da Página nos lugares do Excel (Configurar página, Dimensionar para ajustar, Opções de planilha) */
     { id: 'layout', nome: 'Layout da Página', grupos: [

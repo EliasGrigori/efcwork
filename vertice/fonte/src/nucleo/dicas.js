@@ -411,6 +411,8 @@ export const DESCRICAO = {
   'mini.editar': 'Muda os dados, as cores e os pontos marcados do minigráfico da célula.',
   'mini.limpar': 'Tira os minigráficos das células escolhidas; os números ficam.',
   'dados.obter': 'Traz abas de outra planilha ou de um arquivo, e atualiza quando a origem mudar.',
+  'inserir.equacaoPl': 'Escreve uma equação (fração, raiz, somatório) por cima das células. O Excel a recebe como equação de verdade.',
+  'inserir.smartArtPl': 'Um diagrama pronto (processo, ciclo, organograma, pirâmide) que você só preenche.',
   'inserir.iconePl': 'Mais de 300 desenhos prontos: segurança, qualidade, agricultura, setas e outros.',
   'inserir.wordArtPl': 'Põe um título grande e colorido por cima das células.',
   'exibir.navegacaoPl': 'Mostra as abas, tabelas, nomes e gráficos numa lista: clique para ir.',

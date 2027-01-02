@@ -142,6 +142,9 @@ export function construir(g, d, refs = null) {
       ser.forEach((S) => { const cor = S.preench.cor; S.marcador = op.cheio ? null : { forma: 'circle', tam: 5 }; if (op.cheio) { S.preench = { t: 'solido', cor, alfa: 0.35 }; S.contorno = { t: 'solido', cor, larg: 1.65 }; } });
       P.grupos = [{ tipo: 'radar', estilo: op.cheio ? 'filled' : 'marker', series: ser }]; P.eixos.x.grade = { t: 'solido', cor: null };
       break;
+    case 'superficie': /* v0.6.339: cada coluna de números é uma fileira do fundo; as cores são as faixas de valor */
+      P.grupos = [{ tipo: 'surface', ...(op.topo ? { topo: true } : { rotX: 25, rotY: op.girar ?? 30 }), ...(op.arame ? { arame: true } : {}), series: ser.map((S) => ({ ...S, rotulos: null })), eixoS: {} }];
+      break;
     case 'bolhas': { /* X, Y e Tamanho; com mais colunas, cada par a mais é outra série (Y2 e Tamanho 2). Com duas colunas só, o X é 1, 2, 3... */
       const pares = [], x = ser.length > 2 ? ser[0] : null, ys = x ? ser.slice(1) : ser; for (let i = 0; i < ys.length; i += 2) pares.push([ys[i], ys[i + 1] || null]);
       const lista = pares.map(([S, T], i) => { const cor = cores[i % cores.length]; return { ...S, cats: { txt: d.temCat ? d.cats : null, num: x ? x.vals.num : d.cats.map((_, k) => k + 1), ref: x ? x.vals.ref : null }, tams: T ? { num: T.vals.num, ref: T.vals.ref, fmt: T.vals.fmt } : { num: S.vals.num.map(() => 1), ref: null }, preench: { t: 'solido', cor, alfa: 0.7 }, contorno: { t: 'solido', cor: '#ffffff', larg: 0.75 } }; });
@@ -422,7 +425,7 @@ export function materializarCores(P0) {
   const P = clonar(P0);
   const meta = metaPadraoDe(P);
   seriesDe(P).forEach(({ G, S }, i) => {
-    if (/^(pie|doughnut|gauge|radar|bubble|stock)$/.test(G.tipo)) return;
+    if (/^(pie|doughnut|gauge|radar|bubble|stock|surface)$/.test(G.tipo)) return;
     const vals = S.vals.num || [];
     const mx = Math.max(...vals.filter(ehNum));
     vals.forEach((v, k) => {

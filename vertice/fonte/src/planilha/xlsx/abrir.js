@@ -14,6 +14,7 @@ export const abreAqui = (nome) => ehExcel(nome) || /\.(xls|xlt|ods|ots)$/i.test(
 /** Lê o arquivo escolhido. aoProgresso({ fase, aba, i, n, linha }). Devolve { conteudo, relatorio }. */
 export async function lerArquivoExcel(arquivo, aoProgresso = () => {}) {
   const r = await lerBytes(arquivo, aoProgresso), s = r.relatorio && r.relatorio.semAlt; if (s) { medirSemAltura(r.conteudo, s); delete r.relatorio.semAlt; if (r.conteudo.importado) delete r.conteudo.importado.semAlt; } /* v0.6.302: precisa da letra da tela, que o trabalhador não tem */
+  if (r.conteudo.ordem.some((id) => (r.conteudo.abas[id].objs || []).some((o) => o.eq && o.tipo === 'forma'))) await (await import('../equacaoPl.js')).pintarEquacoes(r.conteudo); /* v0.6.339 */
   return r;
 }
 async function lerBytes(arquivo, aoProgresso) {

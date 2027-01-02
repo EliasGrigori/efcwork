@@ -31,7 +31,7 @@ import { FONTES_DOC, TAMANHOS_DOC, CORES_DOC, REALCES_DOC, ESPACAMENTOS, MARGENS
 /* Botões que abrem uma lista de comandos (Inserir, Excluir, Formatar, Preencher, Limpar), como no Excel */
 /* v0.6.117: as cores claras do sombreamento (as que mais se usam em formulário) */
 const CORES_CLARAS_TAB = [['F2F2F2', 'Cinza claro'], ['D9D9D9', 'Cinza 15%'], ['DEEAF6', 'Azul claro'], ['D9E2F3', 'Azul acinzentado claro'], ['E2EFD9', 'Verde claro'], ['FFF2CC', 'Amarelo claro'], ['FBE4D5', 'Laranja claro'], ['EDEDED', 'Cinza 7%']];
-const GRAF_BOLSA = ['radar', 'bolhas', 'acoes'];
+const GRAF_BOLSA = ['radar', 'bolhas', 'acoes', 'superficie'];
 export const MENUS_FAIXA = {
   inserir: { nome: 'Inserir', ic: 'inserir', dica: 'Inserir|Põe uma linha, uma coluna ou uma aba nova na planilha.', itens: ['planilha.inserirCelulas', 'planilha.inserirLinha', 'planilha.inserirColuna', '-', 'planilha.novaAba'] }, /* v0.6.198 (R51): Inserir Células… primeiro, como no Excel */
   /* v0.6.194 (0.8.8c, R51): Orientação, Estilos de Célula e Localizar e Selecionar, como no Excel 365 */
@@ -53,7 +53,7 @@ export const MENUS_FAIXA = {
   /* v0.6.21 parte 2: AutoSoma com a seta (as contas do Excel), as gavetas da Biblioteca de funções e os outros gráficos */
   autosoma: { nome: 'AutoSoma', ic: 'n:soma', direto: 'formula.autosoma', seta: 'Outras contas da AutoSoma', dica: 'Outras contas|Média, contar números, máximo e mínimo dos números acima ou ao lado.', itens: CONTAS_AUTOSOMA, fim: { id: 'formula.inserir', nome: 'Mais funções…' } },
   ...Object.fromEntries(GAVETAS.map((g) => [g.chave, { nome: g.nome, curto: g.curto, ic: g.ic, dica: g.dica, itens: () => itensDaGaveta(g.chave), classe: 'fn' }])),
-  graficosBolsa: { nome: 'Radar, Bolhas e Ações', ic: 'n:gRadar', dica: 'Radar, Bolhas e Ações|Comparar várias medidas em teia, mostrar três números por ponto e acompanhar máximo, mínimo e fechamento.', itens: GRAF_BOLSA.map((t) => ({ id: 'inserir.grafico|' + t, nome: NOME_TIPO[t] })) },
+  graficosBolsa: { nome: 'Radar, Bolhas, Ações e Superfície', ic: 'n:gRadar', dica: 'Radar, Bolhas, Ações e Superfície|Comparar várias medidas em teia, mostrar três números por ponto, acompanhar máximo, mínimo e fechamento, e ver um valor como relevo.', itens: GRAF_BOLSA.map((t) => ({ id: 'inserir.grafico|' + t, nome: NOME_TIPO[t] })) },
   outrosGraficos: { nome: 'Outros gráficos', ic: 'n:gMais', dica: 'Outros gráficos|Cascata, funil, mapa de árvore, explosão solar, caixa estreita, Pareto, histograma e outros.', itens: [...OUTROS_GRAFICOS.filter((t) => !GRAF_BOLSA.includes(t)).map((t) => ({ id: 'inserir.grafico|' + t, nome: NOME_TIPO[t] })), ...NOVOS_CX.map(([t, nome]) => ({ id: 'inserir.grafico|cx:' + t, nome }))], fim: { id: 'inserir.grafico', nome: 'Escolher pelos dados…' } },
   /* v0.6.21 parte 3: listas do Layout da Página e o Congelar painéis do Excel; "valor" marca na lista o que vale hoje */
   margens: { nome: 'Margens', ic: 'n:margens', valor: 'valor.margens', dica: 'Margens|Normal, estreita, larga ou do seu jeito.',

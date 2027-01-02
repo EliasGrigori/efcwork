@@ -10,6 +10,7 @@ import { NOME_TIPO, escala, escalaExcel, numeroCurto } from './graficos.js';
 import { construir, resolverPlano, seriesDe, corSemaforo, metaPadraoDe, PT } from './graficoPlano.js';
 import { formatar } from './formato.js';
 import { svgDaForma } from './formas.js';
+import { desenharSuperficie, legendaDaSuperficie } from './graficoSuperficie.js'; /* v0.6.339 */
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -210,7 +211,7 @@ export function svgDoPlano(P0, { w = 480, h = 300, tema = TEMA_CLARO, mini = fal
   if (la && la.w && la.h && !mini) area = { x: la.x * w, y: la.y * h, w: Math.max(10, la.w * w), h: Math.max(10, la.h * h), dentro: la.alvo === 'inner' };
 
   const soRedondo = P.grupos.every((G) => G.tipo === 'pie' || G.tipo === 'doughnut' || G.tipo === 'gauge');
-  if (P.grupos.every((G) => G.tipo === 'radar')) desenharRadar(P, area, { C, add, fs, corTexto, corFraco, mini, T }); else if (soRedondo) desenharRedondos(P, area, { C, add, fs, corTexto, corFraco, mini });
+  if (ehSup(P)) desenharSuperficie(P, area, { add, txt, atrLinha, fmt: (v, f) => fmtValor(P, v, f || fmtSup(P)), largura: larguraTexto, fs, corFraco, mini, T }); else if (P.grupos.every((G) => G.tipo === 'radar')) desenharRadar(P, area, { C, add, fs, corTexto, corFraco, mini, T }); else if (soRedondo) desenharRedondos(P, area, { C, add, fs, corTexto, corFraco, mini });
   else desenharComEixos(P, area, { C, add, fs, corTexto, corFraco, mini, T, w, h, pad });
 
   if (caixaLeg) desenharLegenda(itensLeg, caixaLeg, { add, C, fsLeg, corLeg, negrito: !!leg.negrito });
@@ -239,7 +240,9 @@ function corDaSerie(P, i, S) {
   const pal = paletaDe(P);
   return pal[i % pal.length];
 }
+const ehSup = (P) => P.grupos.length > 0 && P.grupos[0].tipo === 'surface', fmtSup = (P) => { const s = P.grupos[0].series[0]; return (P.eixos && P.eixos.y && P.eixos.y.fmt) || (s && s.vals.fmt) || null; };
 function itensDaLegenda(P) {
+  if (ehSup(P)) return legendaDaSuperficie(P, (v) => fmtValor(P, v, fmtSup(P))).map((x) => ({ ...x, caixa: true }));
   const oc = new Set((P.legenda && P.legenda.ocultas) || []);
   const out = [];
   const lista = seriesDe(P);

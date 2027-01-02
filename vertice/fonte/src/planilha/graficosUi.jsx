@@ -415,7 +415,7 @@ const EXEMPLO = { cats: ['A', 'B', 'C', 'D'], series: [{ nome: '1', vals: [3, 5,
 function AbaTipo({ fonteDados, aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, setErro, lido, muda, mudaOp, mx, P, series, tema, carta, parte }) {
   const ver = (k) => !parte || parte === k; /* v0.6.220: ao inserir, cada coluna mostra uma parte */
   const empilhavel = ['colunas', 'barras', 'area'].includes(tipo);
-  const temMeta = !['pizza', 'rosca', 'pareto', 'dispersao', 'excel', 'radar', 'bolhas', 'acoes'].includes(tipo);
+  const temMeta = !['pizza', 'rosca', 'pareto', 'dispersao', 'excel', 'radar', 'bolhas', 'acoes', 'superficie'].includes(tipo);
   /* v0.6.8 (Grok): girar e furo ficam em Tipo e dados, também nos gráficos do Excel (velocímetro) */
   const blocoRedondo = (() => {
         const pz = P && P.grupos && P.grupos.find((G) => G.tipo === 'pie' || G.tipo === 'doughnut');
@@ -481,10 +481,15 @@ function AbaTipo({ fonteDados, aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, 
       </section>}
       {ver('opcoes') && <section className="rg-cartao ge-s-opcoes">
         <span className="rg-cab">Opções</span>
-        <div className="rg-linha">
+        {tipo !== 'superficie' && <div className="rg-linha">
           <label className="rg-chk"><input type="checkbox" checked={g.op.rotulos} data-gr-rotulos onChange={(ev) => mudaOp({ rotulos: ev.target.checked })} /> Mostrar os valores</label>
-        </div>
+        </div>}
         {tipo === 'radar' && <label className="rg-chk"><input type="checkbox" checked={!!g.op.cheio} data-gr-cheio onChange={(ev) => mudaOp({ cheio: ev.target.checked || undefined })} /> Radar preenchido</label>}
+        {tipo === 'superficie' && <>
+          <label className="rg-chk"><input type="checkbox" checked={!!g.op.topo} data-gr-topo onChange={(ev) => mudaOp({ topo: ev.target.checked || undefined })} /> Visto de cima (contorno)</label>
+          <label className="rg-chk"><input type="checkbox" checked={!!g.op.arame} data-gr-arame onChange={(ev) => mudaOp({ arame: ev.target.checked || undefined })} /> Só as linhas</label>
+          {!g.op.topo && <Campo rotulo="Girar" dica={(g.op.girar ?? 30) + ' graus'}><input type="range" min="0" max="359" step="1" aria-label="Girar (graus)" value={g.op.girar ?? 30} data-gr-girar onChange={(ev) => mudaOp({ girar: +ev.target.value })} /></Campo>}
+          <p className="rg-dica">Cada coluna de números é uma fileira do fundo. A cor mostra a faixa do valor.</p></>}
         {tipo === 'bolhas' && <p className="rg-dica">As colunas são, nesta ordem: X, Y e o tamanho da bolha. Cada par a mais (Y e tamanho) é outra série.</p>}
         {tipo === 'acoes' && <p className="rg-dica">As colunas são, nesta ordem: abertura (se tiver), máximo, mínimo e fechamento. Com o volume na frente, ele vira colunas.</p>}
         {empilhavel && <Campo rotulo="Empilhar"><Seg rotulo="Empilhar" dado="empilhado" valor={g.op.empilhado === '100' ? '100' : g.op.empilhado ? 'sim' : 'nao'} opcoes={[['nao', 'Lado a lado'], ['sim', 'Empilhado'], ['100', '100%']]} aoMudar={(v) => mudaOp({ empilhado: v === '100' ? '100' : v === 'sim' })} /></Campo>}
@@ -566,7 +571,7 @@ function AbaSeries({ g, ehX, tipo, P, series, serieSel, setSerieSel, pontoSel, s
   const redondo = G.tipo === 'pie' || G.tipo === 'doughnut';
   const R = S.rotulos || {};
   const setS = (patch) => mx((x) => setSerie(x, i, patch));
-  const podeTipo = ehX ? !redondo && !/^(scatter|gauge|radar|bubble|stock)$/.test(G.tipo) : DIRETOS.has(tipo);
+  const podeTipo = ehX ? !redondo && !/^(scatter|gauge|radar|bubble|stock|surface)$/.test(G.tipo) : DIRETOS.has(tipo);
   const tipoAtual = G.tipo;
   const fxS = (g.fx && g.fx.series && g.fx.series[i]) || {};
   const nPts = Math.max((S.vals.num || []).length, (S.cats.txt || []).length);

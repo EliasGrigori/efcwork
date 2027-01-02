@@ -86,6 +86,8 @@ export const COMANDOS_084 = [
   C('formula.inspecao', 'Janela de Inspeção', 'n:inspecao', { chega: 'v0.6.231', mods: ['planilha'], sin: ['vigiar célula', 'watch', 'ver valor de outra aba', 'inspecionar célula'] }),
   /* v0.6.338 */
   C('dados.obter', 'Obter Dados', 'n:obterDados', { cede: true, chega: 'v0.6.338', mods: ['planilha'], acao: 'planilha.editar', sin: ['trazer dados', 'importar aba', 'dados de outra planilha', 'atualizar dados', 'power query', 'de arquivo'] }),
+  C('inserir.equacaoPl', 'Equação', 'n:equacao', { cede: true, chega: 'v0.6.339', mods: ['planilha'], acao: 'planilha.editar', sin: ['fórmula matemática', 'fração', 'raiz quadrada', 'latex', 'somatório'] }),
+  C('inserir.smartArtPl', 'SmartArt', 'n:smartArt', { cede: true, chega: 'v0.6.339', mods: ['planilha'], acao: 'planilha.editar', sin: ['diagrama', 'organograma', 'ciclo pdca', 'pirâmide'] }),
   C('inserir.iconePl', 'Ícones', 'n:iconesDoc', { cede: true, chega: 'v0.6.338', mods: ['planilha'], acao: 'planilha.editar', sin: ['ícone', 'figura pronta', 'pictograma', 'símbolo de segurança'] }),
   C('inserir.wordArtPl', 'WordArt', 'n:wordArt', { cede: true, chega: 'v0.6.338', mods: ['planilha'], acao: 'planilha.editar', sin: ['texto artístico', 'título bonito', 'letra grande'] }),
   C('exibir.navegacaoPl', 'Navegação', 'n:navegacao', { cede: true, chega: 'v0.6.338', mods: ['planilha'], sin: ['lista de abas', 'achar tabela', 'achar gráfico', 'painel de navegação', 'mapa da planilha'] }),
