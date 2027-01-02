@@ -1,5 +1,5 @@
 /* Vértice Docs v0.6.231 — Planilha: as janelas da "Excel, parte 3": Minigráficos, Consolidar e o painel da Janela de Inspeção. */
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react'; import { CampoCel } from './CampoCel.jsx';
 import { Icone, Janela } from '../ui/comum.jsx';
 import * as M from './minigraficos.js';
 import { FUNCOES_CONS, consolidar, cobertas } from './consolidar.js';
@@ -46,8 +46,8 @@ export function JanelaMini({ x, grupo, op: op0, lugares, dados: d0, onde: o0, ao
           <div className="mn-previa" aria-label="Como vai ficar" data-mini-previa dangerouslySetInnerHTML={{ __html: M.svgDoMini({ m: op, v: previa }, 150, 44) }} />
         </div>
         {!varios && <div className="mn-dois">
-          <label className="campo-t">Células dos dados<input value={dados} data-mini-dados data-foco={d0 ? undefined : ''} placeholder="B2:F6" spellCheck={false} onChange={(e) => { setDados(e.target.value); setErro(''); }} /></label>
-          <label className="campo-t">Onde colocar<input value={onde} data-mini-onde placeholder="G2:G6" spellCheck={false} onChange={(e) => { setOnde(e.target.value); setErro(''); }} /></label>
+          <label className="campo-t">Células dos dados<CampoCel op={{ outra: 1 }} nomeDoCampo="Células dos dados" value={dados} data-mini-dados data-foco={d0 ? undefined : ''} placeholder="B2:F6" spellCheck={false} onChange={(e) => { setDados(e.target.value); setErro(''); }} /></label>
+          <label className="campo-t">Onde colocar<CampoCel op={{}} nomeDoCampo="Onde colocar" value={onde} data-mini-onde placeholder="G2:G6" spellCheck={false} onChange={(e) => { setOnde(e.target.value); setErro(''); }} /></label>
         </div>}
         <section className="rg-cartao"><span className="rg-cab">Mostrar</span>
           <div className="mn-ops">
@@ -98,10 +98,10 @@ export function JanelaConsolidar({ x, destino, aoFechar }) {
       <div className="janela-c rg-corpo">
         <div className="mn-dois">
           <label className="campo-t">Função<select value={fn} data-cons-fn onChange={(e) => setFn(e.target.value)}>{FUNCOES_CONS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
-          <label className="campo-t">Começar em<input value={onde} data-cons-onde spellCheck={false} onChange={(e) => { setOnde(e.target.value); setErro(''); }} /></label>
+          <label className="campo-t">Começar em<CampoCel op={{ uma: 1 }} nomeDoCampo="Começar em" value={onde} data-cons-onde spellCheck={false} onChange={(e) => { setOnde(e.target.value); setErro(''); }} /></label>
         </div>
         <section className="rg-cartao"><span className="rg-cab">Áreas</span>
-          <div className="cs-nova"><input value={nova} data-cons-nova aria-label="Área para adicionar" placeholder="Plan2!A1:D20" spellCheck={false} onChange={(e) => { setNova(e.target.value); setErro(''); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); adicionar(); } }} /><button type="button" className="btn sm" data-cons-add disabled={!nova.trim()} onClick={adicionar}>Adicionar</button></div>
+          <div className="cs-nova"><CampoCel op={{ outra: 1 }} nomeDoCampo="Área" value={nova} data-cons-nova aria-label="Área para adicionar" placeholder="Plan2!A1:D20" spellCheck={false} onChange={(e) => { setNova(e.target.value); setErro(''); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); adicionar(); } }} /><button type="button" className="btn sm" data-cons-add disabled={!nova.trim()} onClick={adicionar}>Adicionar</button></div>
           {areas.length > 0 && <ul className="cs-lista" data-cons-lista>{areas.map((a, i) => <li key={nomeDe(a)}><span>{nomeDe(a)}</span><button type="button" className="iconbtn" aria-label={'Tirar ' + nomeDe(a)} title="Tirar" onClick={() => setAreas((l) => l.filter((_, k) => k !== i))}><Icone n="x" /></button></li>)}</ul>}
           {sugestoes.some((a) => !tem(a)) && <div className="cs-sug"><span className="rg-cab">Achadas nas abas</span><div className="chips">{sugestoes.filter((a) => !tem(a)).slice(0, 12).map((a) => <button key={nomeDe(a)} type="button" className="btn sm" data-cons-sug={a.aba} onClick={() => por(a)}><Icone n="inserir" />{nomeDe(a)}</button>)}</div></div>}
         </section>

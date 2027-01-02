@@ -1,7 +1,7 @@
 /* Vértice Docs v0.6.247 — inserir e formatar os gráficos novos do Excel: Cascata, Funil, Mapa de Árvore, Explosão Solar, Caixa Estreita,
    Histograma e Pareto. O que é de cada tipo aparece só no tipo. Quem escreve o gráfico é o xlsx/cxFeito.js.
    inicial: g (formatar) ou null (inserir) · lerMatriz(texto) → { aba, f, m } ou { erro } · lerFaixa: a do livro · nomeDe(idAba). */
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react'; import { CampoCel } from './CampoCel.jsx';
 import { Janela } from '../ui/comum.jsx';
 import { Campo, Cor, FIG_NOVO, Seg } from './graficosUi.jsx';
 import { svgDoCx } from './desenhoCx.js';
@@ -56,7 +56,7 @@ export default function JanelaGraficoNovo({ inicial, tipoInicial = 'treemap', fa
     </section>);
   const dados = (
     <section className="rg-cartao"><span className="rg-cab">Dados</span>
-      {ehFxResumo(fx) ? <Campo rotulo="Origem"><output className="gr-resumo" data-cx-resumo>Tabela dinâmica: o gráfico acompanha o resumo</output></Campo> : <Campo rotulo="Células"><input value={fx} data-cx-fx spellCheck={false} placeholder={inicial && !area0 ? 'As do arquivo; escreva para trocar' : 'A1:C20'} onChange={(ev) => { setFx(ev.target.value); setErroG(''); }} /></Campo>}
+      {ehFxResumo(fx) ? <Campo rotulo="Origem"><output className="gr-resumo" data-cx-resumo>Tabela dinâmica: o gráfico acompanha o resumo</output></Campo> : <Campo rotulo="Células"><CampoCel op={{}} nomeDoCampo="Células" value={fx} data-cx-fx spellCheck={false} placeholder={inicial && !area0 ? 'As do arquivo; escreva para trocar' : 'A1:C20'} onChange={(ev) => { setFx(ev.target.value); setErroG(''); }} /></Campo>}
       <Campo rotulo="Título"><input value={q.titulo} data-cx-titulo maxLength={120} placeholder="Sem título" onChange={(ev) => muda({ titulo: ev.target.value })} /></Campo>
       {COM_HIERARQUIA.has(tipo) && !ehFxResumo(fx) && <p className="rg-dica">As colunas de nomes vão do grupo maior para o menor, e os números ficam na última. Nome vazio repete o de cima.</p>}
     </section>);

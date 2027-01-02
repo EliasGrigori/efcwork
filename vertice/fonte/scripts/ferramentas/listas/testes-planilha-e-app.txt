@@ -216,3 +216,5 @@ testar-modos-cel
 testar-copiar-objeto
 testar-copiar-objeto-cel
 testar-teclas-excel
+testar-apontar
+testar-apontar-cel

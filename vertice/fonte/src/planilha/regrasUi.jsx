@@ -2,7 +2,7 @@
 import { loginDoCwork } from '../nucleo/quem.js'; /* v0.6.73 (P2): logado, o nome do comentário vem do Cwork */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COR as COR_PAPEL } from '../quadro/modelo.js';
-import { Icone, Janela } from '../ui/comum.jsx';
+import { Icone, Janela } from '../ui/comum.jsx'; import { CampoCel } from './CampoCel.jsx'; import { ehSoRef, faixaEscrita } from './apontar.js'; /* v0.6.343 */
 import { paraGuardar, paraMostrar } from './formula.js';
 import { lerEntrada } from './entrada.js';
 import { formatar } from './formato.js';
@@ -47,9 +47,9 @@ export function JanelaValidacao({ faixaTexto, inicial, aoAplicar, aoLimpar, aoFe
   const [op, setOp] = useState(ini.op || 'between');
   const [f1, setF1] = useState(ini.t === 'list' ? '' : mostrarParametro(ini.f1, ini.t));
   const [f2, setF2] = useState(mostrarParametro(ini.f2, ini.t));
-  const [origem, setOrigem] = useState(ini.t === 'list' && !literal ? 'faixa' : 'itens');
-  const [itens, setItens] = useState(literal ? String(ini.f1).replace(/^"|"$/g, '').replace(/""/g, '"').split(',').map((x) => x.trim()).join('\n') : '');
-  const [faixaLista, setFaixaLista] = useState(ini.t === 'list' && !literal ? mostrarParametro(ini.f1, 'list').replace(/^=/, '') : '');
+  /* v0.6.343 (Elias): um campo só, a Fonte, como no Excel: os itens (Sim;Não) ou =$A$2:$A$20, que entra apontando na planilha */
+  const [fonte, setFonte] = useState(literal ? String(ini.f1).replace(/^"|"$/g, '').replace(/""/g, '"').split(',').map((x) => x.trim()).join(';') : ini.t === 'list' ? mostrarParametro(ini.f1, 'list') : ''), [vale] = useState(faixaTexto);
+  const daFaixa = /^\s*=/.test(fonte) || (/[:!]/.test(fonte) && ehSoRef(fonte)), origem = daFaixa ? 'faixa' : 'itens', itens = daFaixa ? '' : fonte, faixaLista = daFaixa ? fonte : '';
   const [vz, setVz] = useState(inicial ? !!ini.vz : true);
   const [seta, setSeta] = useState(!ini.sd);
   const [mi, setMi] = useState(!!ini.mi);
@@ -70,13 +70,14 @@ export function JanelaValidacao({ faixaTexto, inicial, aoAplicar, aoLimpar, aoFe
     } else if (t === 'list') {
       if (origem === 'itens') {
         const lista = itens.split(/[\n;,]/).map((x) => x.trim()).filter(Boolean);
-        if (!lista.length) return { erro: 'Escreva pelo menos um item da lista (um por linha).' };
+        if (!lista.length) return { erro: 'Diga a fonte da lista: clique nas células com os itens, ou escreva os itens separados por ponto e vírgula.' };
         const txt = lista.join(',');
-        if (txt.length > 250) return { erro: 'A lista escrita passou de 250 letras (limite do Excel). Ponha os itens numa faixa de células e use "Faixa ou nome".' };
+        if (txt.length > 250) return { erro: 'A lista escrita passou de 250 letras (limite do Excel). Ponha os itens em células e aponte para elas na Fonte.' };
         r.f1 = '"' + txt.replace(/"/g, '""') + '"';
       } else {
         /* v0.6.1: a faixa da lista fica travada ($A$2:$A$10), como o Excel faz ao escolher com o mouse */
         const ft = faixaLista.trim().replace(/^=/, '').replace(/((?:^|!|:))\$?([A-Za-z]{1,3})\$?(\d+)(?=$|:)/g, (_, p, col, lin) => `${p}$${col.toUpperCase()}$${lin}`);
+        const fq = faixaEscrita(ft); if (fq && fq.f.l2 > fq.f.l1 && fq.f.c2 > fq.f.c1) return { erro: 'A fonte precisa ser uma coluna só ou uma linha só. Aponte apenas a coluna que tem os itens.' };
         const a = lerParametro('=' + ft, 'list');
         if (a.erro) return { erro: 'A faixa da lista: ' + a.erro };
         r.f1 = a.f;
@@ -100,27 +101,22 @@ export function JanelaValidacao({ faixaTexto, inicial, aoAplicar, aoLimpar, aoFe
   };
   const aplicar = () => {
     const m = montar();
-    if (m.erro) { setErro(m.erro); return; }
+    if (m.erro) { setErro(m.erro); const q = document.querySelector('[data-val-fonte], [data-val-f1]'); if (q) q.focus(); return; }
     aoAplicar(m.r); aoFechar();
   };
   const aba2 = (id, nome) => <button type="button" role="tab" aria-selected={aba === id} className={'rg-aba' + (aba === id ? ' on' : '')} onClick={() => setAba(id)}>{nome}</button>;
   return (
-    <Janela titulo="Validação de dados" icone="validacao" subtitulo={faixaTexto ? 'Vale em ' + faixaTexto : undefined} aoFechar={aoFechar} classe="rg-jan"
+    <Janela titulo="Validação de dados" icone="validacao" subtitulo={vale ? 'Vale em ' + vale : undefined} aoFechar={aoFechar} classe="rg-jan"
       acoes={inicial ? <button type="button" className="iconbtn rg-lixeira" data-val-limpar aria-label="Apagar a regra destas células" title="Apagar a regra destas células" onClick={() => { aoLimpar(); aoFechar(); }}><Icone n="lixeira" /></button> : null}
       rodape={(
       <>
         <span style={{ flex: 1 }} />
         <button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button>
-        <button type="button" className="btn sm primary" data-val-aplicar onClick={aplicar}>Aplicar</button>
+        <button type="button" className="btn sm primary" data-val-aplicar onClick={aplicar}>OK</button>
       </>
     )}>
       <div className="janela-c rg-corpo" data-validacao>
-        <p className="rg-sub">Vale para: <b>{faixaTexto}</b></p>
-        <div className="rg-abas" role="tablist">{aba2('regra', 'Regra')}{aba2('aviso', 'Aviso ao selecionar')}{aba2('erro', 'Alerta de erro')}</div>
-        {(() => { /* v0.6.190 (F197): a regra numa frase, para conferir antes de aplicar */
-          const fr = fraseDaValidacao({ t, op, a: f1, b: f2, itens, faixa: faixaLista, origem, vz, me, ee, mi: mi && !!(mit || mim) });
-          return <div className="rg-frase" data-val-frase aria-live="polite"><Icone n="info" /><p><b>{fr.regra}</b>{fr.vazio && ' ' + fr.vazio}{fr.erro && ' ' + fr.erro}</p></div>;
-        })()}
+        <div className="rg-abas" role="tablist">{aba2('regra', 'Configurações')}{aba2('aviso', 'Mensagem de entrada')}{aba2('erro', 'Alerta de erro')}</div>
         {aba === 'regra' && (
           <div className="rg-form">
             <label className="rg-campo"><span>Permitir</span>
@@ -130,14 +126,8 @@ export function JanelaValidacao({ faixaTexto, inicial, aoAplicar, aoLimpar, aoFe
             </label>
             {t === 'list' && (
               <>
-                <div className="rg-radios" role="radiogroup" aria-label="De onde vêm os itens">
-                  <label><input type="radio" name="rg-origem" checked={origem === 'itens'} onChange={() => setOrigem('itens')} /> Escrever os itens aqui</label>
-                  <label><input type="radio" name="rg-origem" checked={origem === 'faixa'} onChange={() => setOrigem('faixa')} /> Usar uma faixa ou um nome</label>
-                </div>
-                {origem === 'itens'
-                  ? <label className="rg-campo col"><span>Itens (um por linha)</span><textarea rows={5} value={itens} data-val-itens onChange={(ev) => { setItens(ev.target.value); setErro(''); }} placeholder={'Conforme\nNão conforme\nNão se aplica'} /></label>
-                  : <label className="rg-campo col"><span>Faixa ou nome dos itens</span><input value={faixaLista} data-val-faixa spellCheck={false} onChange={(ev) => { setFaixaLista(ev.target.value); setErro(''); }} placeholder="Apoio!A2:A20   ou   Analistas   ou   INDIRETO(&quot;Tabela[Coluna]&quot;)" /><small>Os itens acompanham a faixa: se você mudar a lista lá, a seta daqui muda junto.</small></label>}
-                <label className="rg-chk"><input type="checkbox" checked={seta} onChange={(ev) => setSeta(ev.target.checked)} /> Mostrar a seta da lista na célula</label>
+                <label className="rg-campo col"><span>Fonte</span><CampoCel linhas op={{ abs: 1, igual: 1, inteira: 1, outra: 1 }} nomeDoCampo="Fonte" value={fonte} data-val-fonte data-val-itens data-val-faixa data-foco={matchMedia('(pointer: coarse)').matches ? undefined : ''} spellCheck={false} onChange={(ev) => { setFonte(ev.target.value); setErro(''); }} placeholder="Clique na planilha, ou escreva: Sim;Não" /><small>Clique e arraste nas células que têm os itens, ou clique na letra da coluna. Também dá para escrever os itens separados por ponto e vírgula.</small></label>
+                <label className="rg-chk"><input type="checkbox" checked={seta} onChange={(ev) => setSeta(ev.target.checked)} /> Menu suspenso na célula</label>
               </>
             )}
             {t !== 'list' && t !== 'custom' && t !== 'any' && (
@@ -145,17 +135,21 @@ export function JanelaValidacao({ faixaTexto, inicial, aoAplicar, aoLimpar, aoFe
                 <label className="rg-campo"><span>Dados</span>
                   <select value={op} onChange={(ev) => setOp(ev.target.value)}>{OPERADORES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
                 </label>
-                <label className="rg-campo"><span>{eh2(op) ? (t === 'date' ? 'De' : t === 'textLength' ? 'Mínimo' : 'Mínimo') : rotuloDados}</span><input value={f1} data-val-f1 spellCheck={false} onChange={(ev) => { setF1(ev.target.value); setErro(''); }} placeholder={t === 'date' ? '01/01/2026' : t === 'time' ? '08:00' : '0'} /></label>
-                {eh2(op) && <label className="rg-campo"><span>{t === 'date' ? 'Até' : 'Máximo'}</span><input value={f2} data-val-f2 spellCheck={false} onChange={(ev) => { setF2(ev.target.value); setErro(''); }} placeholder={t === 'date' ? '31/12/2026' : t === 'time' ? '18:00' : '100'} /></label>}
-                <small className="rg-dica">Dá para usar uma célula ou uma conta, como =B2 ou =HOJE().</small>
+                <label className="rg-campo"><span>{eh2(op) ? (t === 'date' ? 'De' : t === 'textLength' ? 'Mínimo' : 'Mínimo') : rotuloDados}</span><CampoCel op={{ abs: 1, igual: 1, conta: 1, uma: t !== 'custom' }} nomeDoCampo={rotuloDados || 'Fórmula'} value={f1} data-val-f1 spellCheck={false} onChange={(ev) => { setF1(ev.target.value); setErro(''); }} placeholder={t === 'date' ? '01/01/2026' : t === 'time' ? '08:00' : '0'} /></label>
+                {eh2(op) && <label className="rg-campo"><span>{t === 'date' ? 'Até' : 'Máximo'}</span><CampoCel op={{ abs: 1, igual: 1, conta: 1, uma: t !== 'custom' }} nomeDoCampo={rotuloDados || 'Fórmula'} value={f2} data-val-f2 spellCheck={false} onChange={(ev) => { setF2(ev.target.value); setErro(''); }} placeholder={t === 'date' ? '31/12/2026' : t === 'time' ? '18:00' : '100'} /></label>}
+                <small className="rg-dica">Escreva o valor, ou clique na célula que tem ele. Conta também vale, como =HOJE().</small>
               </>
             )}
             {t === 'custom' && (
-              <label className="rg-campo col"><span>Fórmula (precisa dar VERDADEIRO para aceitar)</span><input value={f1} data-val-f1 spellCheck={false} onChange={(ev) => { setF1(ev.target.value); setErro(''); }} placeholder="=CONT.SE($B$2:$B$100;B2)=1" /><small>A conta é feita como se o valor novo já estivesse na célula. Exemplo acima: não deixa repetir.</small></label>
+              <label className="rg-campo col"><span>Fórmula (precisa dar VERDADEIRO para aceitar)</span><CampoCel op={{ abs: 1, igual: 1, conta: 1, uma: t !== 'custom' }} nomeDoCampo={rotuloDados || 'Fórmula'} value={f1} data-val-f1 spellCheck={false} onChange={(ev) => { setF1(ev.target.value); setErro(''); }} placeholder="=CONT.SE($B$2:$B$100;B2)=1" /><small>A conta é feita como se o valor novo já estivesse na célula. Exemplo acima: não deixa repetir.</small></label>
             )}
-            {t !== 'any' && <label className="rg-chk"><input type="checkbox" checked={vz} onChange={(ev) => setVz(ev.target.checked)} /> Aceitar célula vazia</label>}
+            {t !== 'any' && <label className="rg-chk"><input type="checkbox" checked={vz} onChange={(ev) => setVz(ev.target.checked)} /> Ignorar em branco</label>}
           </div>
         )}
+        {aba === 'regra' && (() => { /* v0.6.190 (F197): a regra numa frase, para conferir antes de aplicar */
+          const fr = fraseDaValidacao({ t, op, a: f1, b: f2, itens, faixa: faixaLista, origem, vz, me, ee, mi: mi && !!(mit || mim) });
+          return <div className="rg-frase" data-val-frase aria-live="polite"><Icone n="info" /><p><b>{fr.regra}</b>{fr.vazio && ' ' + fr.vazio}{fr.erro && ' ' + fr.erro}</p></div>;
+        })()}
         {aba === 'aviso' && (
           <div className="rg-form">
             <label className="rg-chk"><input type="checkbox" checked={mi} onChange={(ev) => setMi(ev.target.checked)} /> Mostrar um aviso quando a célula for selecionada</label>
@@ -375,11 +369,11 @@ function FormRegra({ regra, faixaTexto, aoOk, aoVoltar, cores, aoPegar }) {
           {t === 'cellIs' && (
             <>
               <label className="rg-campo"><span>For</span><select value={op} onChange={(ev) => setOp(ev.target.value)}>{OPERADORES.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}</select></label>
-              <label className="rg-campo"><span>{eh2(op) ? 'De' : 'Valor'}</span><input value={f1} data-cond-f1 spellCheck={false} onChange={(ev) => { setF1(ev.target.value); setErro(''); }} placeholder="Um número, um texto ou =B2" /></label>
-              {eh2(op) && <label className="rg-campo"><span>Até</span><input value={f2} spellCheck={false} onChange={(ev) => { setF2(ev.target.value); setErro(''); }} /></label>}
+              <label className="rg-campo"><span>{eh2(op) ? 'De' : 'Valor'}</span><CampoCel op={{ abs: 1, igual: 1, conta: 1, uma: t !== 'expression' }} nomeDoCampo={t === 'expression' ? 'Conta' : 'Valor'} value={f1} data-cond-f1 spellCheck={false} onChange={(ev) => { setF1(ev.target.value); setErro(''); }} placeholder="Um número, um texto ou =B2" /></label>
+              {eh2(op) && <label className="rg-campo"><span>Até</span><CampoCel op={{ abs: 1, igual: 1, conta: 1, uma: 1 }} nomeDoCampo="Até" value={f2} spellCheck={false} onChange={(ev) => { setF2(ev.target.value); setErro(''); }} /></label>}
             </>
           )}
-          {t === 'expression' && <label className="rg-campo col"><span>Conta (VERDADEIRO pinta a célula)</span><input value={f1} data-cond-f1 spellCheck={false} onChange={(ev) => { setF1(ev.target.value); setErro(''); }} placeholder="=$B2=&quot;Não conforme&quot;" /><small>Escreva como se fosse para a primeira célula da área; a conta acompanha as outras linhas. Use $ para travar a coluna.</small></label>}
+          {t === 'expression' && <label className="rg-campo col"><span>Conta (VERDADEIRO pinta a célula)</span><CampoCel op={{ abs: 1, igual: 1, conta: 1, uma: t !== 'expression' }} nomeDoCampo={t === 'expression' ? 'Conta' : 'Valor'} value={f1} data-cond-f1 spellCheck={false} onChange={(ev) => { setF1(ev.target.value); setErro(''); }} placeholder="=$B2=&quot;Não conforme&quot;" /><small>Escreva como se fosse para a primeira célula da área; a conta acompanha as outras linhas. Use $ para travar a coluna.</small></label>}
           {textoT && <label className="rg-campo"><span>Texto</span><input value={tx} data-cond-tx onChange={(ev) => { setTx(ev.target.value); setErro(''); }} /></label>}
           {t === 'top10' && (
             <div className="rg-campo"><span>Quais</span>
@@ -391,7 +385,7 @@ function FormRegra({ regra, faixaTexto, aoOk, aoVoltar, cores, aoPegar }) {
             </div>
           )}
           {t === 'aboveAverage' && <label className="rg-campo"><span>Quais</span><select data-cond-media value={(ab ? 'a' : 'b') + (dp || '')} onChange={(ev) => { setAb(ev.target.value[0] === 'a'); setDp(+ev.target.value.slice(1) || 0); }}>{[0, 1, 2, 3].flatMap((k) => [['a', 'acima'], ['b', 'abaixo']].map(([v, r]) => <option key={v + k} value={v + (k || '')}>{k ? `${k} ${k > 1 ? 'desvios' : 'desvio'} padrão ${r} da média` : r[0].toUpperCase() + r.slice(1) + ' da média'}</option>))}</select></label>}
-          <label className="rg-campo"><span>Vale em</span><input value={fx} data-cond-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} /></label>
+          <label className="rg-campo"><span>Vale em</span><CampoCel op={{}} nomeDoCampo="Vale em" value={fx} data-cond-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} /></label>
         </section>
         {ehBarra && (
           <section className="rg-cartao" data-cond-barra>

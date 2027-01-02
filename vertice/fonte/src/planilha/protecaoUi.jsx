@@ -1,5 +1,5 @@
 /* Vértice Docs · Planilha (v0.6.240): as janelas de Revisão › Proteger: pasta de trabalho, intervalos e a senha de um intervalo. */
-import { useState } from 'react';
+import { useState } from 'react'; import { CampoCel } from './CampoCel.jsx';
 import { Icone, Janela } from '../ui/comum.jsx';
 import * as P from './protecao.js';
 import './excel3.css'; import './hipoteses.css';
@@ -55,7 +55,7 @@ function EditarIntervalo({ ed, lista, aoVoltar, aoGravar, aoFechar }) {
     <Janela titulo={ed.i < 0 ? 'Adicionar intervalo' : 'Editar intervalo'} icone="n:intervalos" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<><button type="button" className="btn sm" onClick={aoVoltar}>Voltar</button><span className="sp" /><button type="button" className="btn sm primary" data-inter-ok disabled={!nome || !!erro || !!r.erro || indo} onClick={ok}>{indo ? 'Um instante...' : 'Guardar'}</button></>}>
       <div className="janela-c rg-corpo">
         <div className="hp-dois"><label className="campo-t">Nome<input value={n} data-inter-nome autoFocus spellCheck={false} onChange={(e) => setN(e.target.value)} /></label>
-          <label className="campo-t">Células<input value={fx} data-inter-fx spellCheck={false} placeholder="B2:B20" onChange={(e) => setFx(e.target.value)} /></label></div>
+          <label className="campo-t">Células<CampoCel op={{ varias: 1 }} nomeDoCampo="Células" value={fx} data-inter-fx spellCheck={false} placeholder="B2:B20" onChange={(e) => setFx(e.target.value)} /></label></div>
         <Senha rotulo={tinha ? 'Senha nova (vazio: fica a mesma)' : 'Senha (opcional)'} dado="data-inter-senha" v={s} por={setS} ok={ok} />
         {tinha && !s && <label className="hp-mrc"><input type="checkbox" checked={tirar} data-inter-tirar onChange={(e) => setTirar(e.target.checked)} /><span>Tirar a senha</span></label>}
         {s && <p className="rg-sub">{AVISO}</p>}

@@ -1,5 +1,5 @@
 /* EFCdocs — Planilha (v0.6.3): janelas de Tabela, Coluna de status, Link, Botão de aba e Imagem (estilo Camadas). */
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react'; import { CampoCel } from './CampoCel.jsx';
 import { Icone, Janela } from '../ui/comum.jsx';
 import { MODELOS_STATUS, TONS, MAX_STATUS, descreverLink } from './inserir.js';
 import { GaleriaTabela } from './tabelaUi.jsx';
@@ -55,7 +55,7 @@ export function JanelaStatus({ subtitulo, fx0, aoAplicar, aoFechar }) {
       </>
     )}>
       <div className="janela-c rg-corpo">
-        <label className="rg-campo"><span>Vale em</span><input value={fx} data-st-fx spellCheck={false} placeholder="D2:D41" onChange={(ev) => { setFx(ev.target.value); setErro(''); }} /></label>
+        <label className="rg-campo"><span>Vale em</span><CampoCel op={{}} nomeDoCampo="Vale em" value={fx} data-st-fx spellCheck={false} placeholder="D2:D41" onChange={(ev) => { setFx(ev.target.value); setErro(''); }} /></label>
         <section className="rg-cartao">
           <span className="rg-cab">Opções</span>
           <div className="st-modelos" role="group" aria-label="Modelos">

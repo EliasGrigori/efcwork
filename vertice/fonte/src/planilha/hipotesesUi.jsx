@@ -1,5 +1,5 @@
 /* Vértice Docs · Planilha (v0.6.239): as janelas de Dados › Teste de Hipóteses e da Planilha de Previsão. As contas estão em hipoteses.js e simular.js. */
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react'; import { CampoCel } from './CampoCel.jsx';
 import { Icone, Janela } from '../ui/comum.jsx';
 import * as H from './hipoteses.js';
 import { atingirMeta } from './simular.js';
@@ -30,9 +30,9 @@ export function JanelaMeta({ x, celula, aoFechar }) {
     <Janela titulo="Atingir Meta" icone="n:atingirMeta" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<Rod aoFechar={aoFechar} ok={ok} pode={pode} dado="data-meta-ok" rotulo={r.x != null && !r.achou ? 'Usar o mais perto' : 'Usar este valor'} />}>
       <div className="janela-c rg-corpo">
         <div className="hp-tres">
-          <label className="campo-t">Resultado<input value={alvo} data-meta-alvo spellCheck={false} onChange={(e) => setAlvo(e.target.value)} /></label>
+          <label className="campo-t">Resultado<CampoCel op={{ uma: 1 }} nomeDoCampo="Resultado" value={alvo} data-meta-alvo spellCheck={false} onChange={(e) => setAlvo(e.target.value)} /></label>
           <label className="campo-t">Precisa dar<input value={meta} data-meta-valor autoFocus inputMode="decimal" placeholder="10.000" onChange={(e) => setMeta(e.target.value)} /></label>
-          <label className="campo-t">Mudando<input value={muda} data-meta-muda spellCheck={false} placeholder="B3" onChange={(e) => setMuda(e.target.value)} /></label>
+          <label className="campo-t">Mudando<CampoCel op={{ uma: 1 }} nomeDoCampo="Mudando" value={muda} data-meta-muda spellCheck={false} placeholder="B3" onChange={(e) => setMuda(e.target.value)} /></label>
         </div>
         {r.a && !pode && !r.erro && <p className="rg-sub">Hoje {alvo.toUpperCase()} dá {fmt(r.a, motor.valor(r.a.abaId, r.a.l, r.a.c))}.</p>}
         {pode && <div className="hp-res" data-meta-res data-achou={r.achou ? 1 : 0}><Icone n={r.achou ? 'check' : 'aviso'} /><div><b>{muda.toUpperCase()} = {numeroCheio(Number(r.x.toPrecision(12)))}</b><span>{r.achou ? `${alvo.toUpperCase()} dá ${fmt(r.a, r.y)}. Hoje ${muda.toUpperCase()} vale ${fmt(r.e, r.v0)}.` : `Não achei um valor exato. O mais perto: ${alvo.toUpperCase()} dá ${ehErro(r.y) ? r.y.toString() : numeroCheio(r.y)}.`}</span></div></div>}
@@ -50,10 +50,10 @@ export function JanelaTabelaDados({ x, area, aoFechar }) {
   return (
     <Janela titulo="Tabela de Dados" icone="n:tabelaDados" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<Rod aoFechar={aoFechar} ok={ok} pode={!!r.cels} dado="data-td-ok" rotulo="Calcular" />}>
       <div className="janela-c rg-corpo">
-        <label className="campo-t">Área da tabela<input value={fx} data-td-area spellCheck={false} onChange={(e) => setFx(e.target.value)} /></label>
+        <label className="campo-t">Área da tabela<CampoCel op={{}} nomeDoCampo="Área da tabela" value={fx} data-td-area spellCheck={false} onChange={(e) => setFx(e.target.value)} /></label>
         <div className="mn-dois">
-          <label className="campo-t">Valores da linha de cima entram em<input value={lin} data-td-lin spellCheck={false} placeholder="B1" onChange={(e) => setLin(e.target.value)} /></label>
-          <label className="campo-t">Valores da coluna da esquerda entram em<input value={col} data-td-col autoFocus spellCheck={false} placeholder="B2" onChange={(e) => setCol(e.target.value)} /></label>
+          <label className="campo-t">Valores da linha de cima entram em<CampoCel op={{ uma: 1 }} nomeDoCampo="Linha de cima" value={lin} data-td-lin spellCheck={false} placeholder="B1" onChange={(e) => setLin(e.target.value)} /></label>
+          <label className="campo-t">Valores da coluna da esquerda entram em<CampoCel op={{ uma: 1 }} nomeDoCampo="Coluna da esquerda" value={col} data-td-col autoFocus spellCheck={false} placeholder="B2" onChange={(e) => setCol(e.target.value)} /></label>
         </div>
         <Esquema modo={lin.trim() && col.trim() ? 'dois' : lin.trim() ? 'linha' : 'coluna'} />
         {r.erro && <p className="rg-erro" role="alert">{r.erro}</p>}
@@ -96,7 +96,7 @@ function EditarCenario({ ed, lista, atual, c, motor, abaId, aoVoltar, aoGravar, 
     <Janela titulo={ed.i < 0 ? 'Adicionar cenário' : 'Editar cenário'} icone="n:cenarios" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<><button type="button" className="btn sm" onClick={aoVoltar}>Voltar</button><span className="sp" /><button type="button" className="btn sm primary" data-cen-ok disabled={!n.trim() || !v.cels || repetido} onClick={ok}>Guardar</button></>}>
       <div className="janela-c rg-corpo">
         <div className="mn-dois"><label className="campo-t">Nome<input value={n} data-cen-nome autoFocus maxLength={255} placeholder="Safra boa" onChange={(e) => setN(e.target.value)} /></label>
-          <label className="campo-t">Células que mudam<input value={vars} data-cen-vars spellCheck={false} placeholder="B2;B4" onChange={(e) => setVars(e.target.value)} /></label></div>
+          <label className="campo-t">Células que mudam<CampoCel op={{ varias: 1 }} nomeDoCampo="Células que mudam" value={vars} data-cen-vars spellCheck={false} placeholder="B2;B4" onChange={(e) => setVars(e.target.value)} /></label></div>
         {v.cels && <div className="hp-vals">{v.cels.map((k) => { const r = H.rotuloDaCel(c, motor, abaId, k); return <label key={k}><span><b>{k}</b>{r !== k ? ' ' + r : ''}</span><input value={de(k)} data-cen-val={k} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} /></label>; })}</div>}
         <label className="campo-t">Comentário (opcional)<input value={t} data-cen-com maxLength={255} onChange={(e) => setT(e.target.value)} /></label>
         {erro && <p className="rg-erro" role="alert">{erro}</p>}
@@ -109,7 +109,7 @@ function ResumoCenarios({ x, lista, resumo, aoVoltar, aoFechar }) {
   const ok = () => { const r = H.resumoDosCenarios(x, lista, v.cels); if (!x.mudar(r.mud, 'Resumo do cenário')) return; aoFechar(); setTimeout(() => x.trocarAba(r.id), 0); };
   return (
     <Janela titulo="Resumo do cenário" icone="n:cenarios" aoFechar={aoFechar} classe="rg-jan hp-jan" rodape={<><button type="button" className="btn sm" onClick={aoVoltar}>Voltar</button><span className="sp" /><button type="button" className="btn sm primary" data-cen-resumo-ok disabled={!v.cels} onClick={ok}>Criar a aba</button></>}>
-      <div className="janela-c rg-corpo"><label className="campo-t">Células de resultado<input value={res} data-cen-res autoFocus spellCheck={false} placeholder="B8;B9" onChange={(e) => setRes(e.target.value)} /></label><p className="rg-sub">Uma aba nova mostra lado a lado o que cada cenário daria nessas células.</p>{res.trim() && v.erro && <p className="rg-erro" role="alert">{v.erro}</p>}</div>
+      <div className="janela-c rg-corpo"><label className="campo-t">Células de resultado<CampoCel op={{ varias: 1 }} nomeDoCampo="Células de resultado" value={res} data-cen-res autoFocus spellCheck={false} placeholder="B8;B9" onChange={(e) => setRes(e.target.value)} /></label><p className="rg-sub">Uma aba nova mostra lado a lado o que cada cenário daria nessas células.</p>{res.trim() && v.erro && <p className="rg-erro" role="alert">{v.erro}</p>}</div>
     </Janela>
   );
 }

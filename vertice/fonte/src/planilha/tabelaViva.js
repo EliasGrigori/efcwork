@@ -4,7 +4,7 @@
    - Tab na última célula abre uma linha nova; Tab no fim de uma linha vai para o começo da próxima (como no Excel).
    - A alça do canto estica ou encolhe a tabela; Design da Tabela: nome, estilo, opções, linha de totais, converter em intervalo.
    A tabela: c.tabelas[chave] = { nome, aba, l1, c1, l2, c2, cols, cab, tot, est, fcx, fxc (coluna calculada do Excel, v0.6.39), ord e ordRef (ordenação guardada do Excel, v0.6.39), fil e sf (filtro da própria tabela, v0.6.40, filtrosTabela.js) }. */
-import { chave, textoFaixa, MAX_LIN, MAX_COL } from './ref.js';
+import { chave, letraCol, textoFaixa, MAX_LIN, MAX_COL } from './ref.js'; import { faixaEscrita } from './apontar.js'; /* v0.6.343 */
 import { Lote, moverFormula, estrutura } from './operacoes.js';
 import { mescladas, estiloDe } from './modelo.js';
 import { faixasDe, textoFaixas } from './regras.js';
@@ -61,6 +61,12 @@ function livre(c, abaId, k, f) {
   return !mescladas(c.abas[abaId]).some((m) => !(m.l2 < f.l1 || m.l1 > f.l2 || m.c2 < f.c1 || m.c1 > f.c2));
 }
 
+/* v0.6.343: a lista suspensa que aponta para a coluna inteira da tabela ganha a linha nova, como no Excel (vale também em outra aba) */
+function estenderFontes(c, t, dNvelho, dNnovo, extra, depois = null) {
+  if (dNnovo === dNvelho) return; const { d0 } = linhasDeDados(t), nomeT = c.abas[t.aba].nome.toLowerCase();
+  for (const id of c.ordem) { const ch = `conteudo.abas.${id}.val`, l = ch in extra ? extra[ch] : depois && id === t.aba ? depois.val : c.abas[id].val; if (!Array.isArray(l)) continue; let mexeu = false;
+    const n = l.map((r) => { const q = r && r.t === 'list' && faixaEscrita(r.f1); if (!q || (q.aba ? q.aba.toLowerCase() !== nomeT : id !== t.aba) || q.f.c1 !== q.f.c2 || q.f.c1 < t.c1 || q.f.c1 > t.c2 || q.f.l1 !== d0 || q.f.l2 !== dNvelho || !/\d$/.test(r.f1)) return r; mexeu = true; const pre = r.f1.replace(/\$?[A-Za-z]+\$?\d+(?::\$?[A-Za-z]+\$?\d+)?$/, ''), col = letraCol(q.f.c1); return { ...r, f1: `${pre}$${col}$${d0 + 1}:$${col}$${dNnovo + 1}` }; }); if (mexeu) extra[ch] = n; }
+}
 /* as regras (validação e cor) que cobrem uma coluna da tabela até a última linha acompanham a linha nova */
 function estenderRegras(regras, t, dNvelho, dNnovo) {
   if (!Array.isArray(regras) || !regras.length || dNnovo === dNvelho) return null;
@@ -122,7 +128,7 @@ function levarPara(c, abaId, k, t, nf, acc, extra, aba, { copiar = true } = {}) 
     extra[`conteudo.abas.${abaId}.fil`] = { ...aba.fil, fx: textoFaixa({ l1: t.l1, c1: nf.c1, l2: dNnovo, c2: nf.c2 }) };
   }
   for (const campo of ['val', 'cf']) { const r = estenderRegras(aba[campo], t, dN, dNnovo); if (r) extra[`conteudo.abas.${abaId}.${campo}`] = r; }
-  return tn;
+  estenderFontes(c, t, dN, dNnovo, extra, aba); return tn;
 }
 const accDoLote = (lote, abaId) => ({ pegar: (k) => lote.pegar(abaId, k), por: (k, x) => lote.por(abaId, k, x) });
 
@@ -238,6 +244,7 @@ export function linhaNova(c, abaId, k) {
       if (tc && tc.f != null) { const nf = esticarTotal(tc.f, d0, dN, dN + 1); if (nf !== tc.f) cel[chave(i + 1, col)] = { ...tc, f: nf }; }
     }
     for (const campo of ['val', 'cf']) { const r = estenderRegras(depois[campo], { ...t2, tot: 1 }, dN, dN + 1); if (r) extra[`conteudo.abas.${abaId}.${campo}`] = r; }
+    estenderFontes(c, { ...t2, aba: abaId, tot: 1 }, dN, dN + 1, extra, depois);
     const ff = faixaDoFiltro(depois.fil);
     if (ff && ff.l1 === t.l1 && ff.c1 === t.c1 && ff.c2 === t.c2 && ff.l2 === dN) extra[`conteudo.abas.${abaId}.fil`] = { ...depois.fil, fx: textoFaixa({ l1: t.l1, c1: t.c1, l2: dN + 1, c2: t.c2 }) };
   } else {

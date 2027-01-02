@@ -3,7 +3,7 @@
    digitação e atalhos iguais ao Excel, formatos guardados no código do Excel, barra de fórmula com ajuda
    (dica, autocompletar, erro antes do Enter, nome da coluna, prévia), nomes fáceis, "Ir para" e "Quem usa".
    Toda mudança vira um diff: entra no desfazer (até 200 passos, com nome) e grava só o que mudou. */
-import { ouvirCopia, mandarCopia } from '../nucleo/janelas.js'; import { tudo } from '../nucleo/tarefa.js'; import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ouvirCopia, mandarCopia } from '../nucleo/janelas.js'; import { tudo } from '../nucleo/tarefa.js'; import { lazy, Suspense, useSyncExternalStore, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ler, gravar } from '../nucleo/armazem.js'; import { antesDeSair } from '../nucleo/voltar.js'; /* v0.6.229 */
 import { Icone, Janela, usarEsc, rolarSuave, rodaDeMouse, deltaEmPx, faltaAndar, panComEmbalo } from '../ui/comum.jsx';
@@ -37,7 +37,7 @@ import { usarTabelaViva } from './tabelaUi.jsx';
 import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */ import { corDoFiltro } from './linhasFiltradas.js'; /* v0.6.97 */
 import { atalhoDe, fazerAtalho } from './atalhos.js';
 import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirLinhaDoTempo, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */ import { abrirDinamica, VistaDinamica } from './dinamicaVista.jsx'; import { bloqueioDaDinamica, naDinamica, quantasDinamicas, AVISO_DIN } from './dinamicaGuarda.js'; /* v0.6.226 */ import { ehFxResumo, fxDoResumo } from './graficos.js'; import { chaveDaRef, dinsDaAba, refDaCelula } from './dinamicasVarias.js'; /* v0.6.233 */ import { posDaSeg } from './segmentacao.js'; /* v0.6.228 */
-import { lerImagem } from './imagem.js'; import * as CO from './copiarObjetos.js'; /* v0.6.341 */ import { REPETE, teclaDaGrade, teclaDoObjeto } from './teclado.js'; /* v0.6.342 */
+import { lerImagem } from './imagem.js'; import * as CO from './copiarObjetos.js'; /* v0.6.341 */ import { REPETE, teclaDaGrade, teclaDoObjeto } from './teclado.js'; import * as AP from './apontar.js'; import { BarraApontar } from './CampoCel.jsx'; /* v0.6.342 */
 import { TEMA_CLARO, TEMA_ESCURO } from './desenhoGrafico.js';
 import { areaClara } from '../nucleo/temaCwork.js';
 import { JanelaGrafico, GraficoView, BarraGrafico } from './graficosUi.jsx';
@@ -415,6 +415,15 @@ export function Planilha({ arquivo, cx }) {
     if (rolRef.current) { rolRef.current.scrollTop = 0; rolRef.current.scrollLeft = 0; }
     setCopia(null);
   }, [c, abaId, sel]);
+
+  /* v0.6.343 (Elias, 01/01/2027): com uma janela aberta, clicar ou arrastar na planilha escreve o endereço no campo (apontar.js) */
+  const ap = useSyncExternalStore(AP.ouvir, AP.estado), apDe = useRef(null), apAba = useRef(null); apAba.current = { trocar: trocarAba, abaId };
+  useEffect(() => { AP.aoVoltar(() => { const de = apDe.current; apDe.current = null; if (de && de !== apAba.current.abaId) apAba.current.trocar(de); }); return () => { AP.aoVoltar(null); AP.sair(); }; }, []);
+  const apEl = ap && ap.el; useEffect(() => { if (!apEl) return; const q = AP.faixaEscrita(apEl.value), id = q && (q.aba ? c.ordem.find((k) => c.abas[k].nome.toLowerCase() === q.aba.toLowerCase()) : apDe.current || abaId); if (q && id) AP.aVer(q.f, id); }, [apEl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const porAp = (f, mais) => AP.apontou(f, { id: abaId, nome: aba.nome, fora: !!apDe.current && apDe.current !== abaId, usado, mais });
+  const faixaAp = (a, o) => (a.eixo === 'col' ? { l1: 0, l2: MAX_LIN - 1, c1: a.c, c2: o.c } : a.eixo === 'lin' ? { c1: 0, c2: MAX_COL - 1, l1: a.l, l2: o.l } : expandirMesclas({ l1: a.l, c1: a.c, l2: o.l, c2: o.c }));
+  const eixoAp = (o) => (o.tipo === 'cel' ? 'cel' : /^(?:col|bordaCol)$/.test(o.tipo) ? 'col' : /^(?:lin|bordaLin)$/.test(o.tipo) ? 'lin' : null), apAntes = useRef(null);
+  const trocarAbaAp = (id) => { const s = AP.estado(); if (!s.op.outra) { cx.avisar('Este campo usa só as células desta aba.', { ic: 'info' }); return; } if (c.abas[id].painel) return; if (!apDe.current) apDe.current = abaId; trocarAba(id); apAntes.current = null; };
 
   /** Vai para um endereço (com aba) e guarda o caminho para o Alt+← voltar. */
   const irPara = useCallback((alvo, guardar = true, ja = false, semFoco = false) => { /* semFoco (v0.6.315): o teclado fica na janela aberta */
@@ -2782,7 +2791,7 @@ export function Planilha({ arquivo, cx }) {
   const dividir = (modo) => { if (modo === 'nao' || !modo) { porDiv(null); return; } const a = limites(modo, areaDiv), m = (modo === 'cima' ? areaDiv.H : areaDiv.W) / 2; porDiv({ modo, tam: Math.round(Math.max(a[0], Math.min(a[1], m))) }); };
   acoesDiv.current = {
     mudarTam: (n) => { if (dividida) { const a = limites(dividida.modo, areaDiv); porDiv({ ...dividida, tam: Math.round(Math.max(20, Math.min(a[1], n))) }); } }, tirar: () => porDiv(null), rolar: (dx, dy) => { if (rolRef.current) rolRef.current.scrollBy({ left: dx, top: dy }); },
-    celula: (l, col, mais) => { const e = editRef.current; if (e && podeApontar(e)) { apontar({ l1: l, c1: col, l2: l, c2: col }); return; } if (e && !confirmar(null)) return; selecionar(l, col, { semRolar: true, estender: mais }); if (capRef.current && !cel) capRef.current.focus({ preventScroll: true }); },
+    celula: (l, col, mais) => { if (AP.estado()) { porAp({ l1: l, c1: col, l2: l, c2: col }, mais && mais.adicionar); return; } const e = editRef.current; if (e && podeApontar(e)) { apontar({ l1: l, c1: col, l2: l, c2: col }); return; } if (e && !confirmar(null)) return; selecionar(l, col, { semRolar: true, estender: mais }); if (capRef.current && !cel) capRef.current.focus({ preventScroll: true }); },
     estender: (l, col) => { if (!editRef.current) selecionar(l, col, { semRolar: true, estender: true }); }, editar: (l, col) => { if (somenteLeitura) return; mostrarCelula(l, col); setTimeout(() => comecarEdicao({ modo: 'editar', l, col }), 30); },
   };
   const quebrasVista = useMemo(() => (vista === 'quebra' && !cel ? quebrasDaAba(c, motor, abaId) : null), [vista, cel, c, motor.rev, abaId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2801,7 +2810,7 @@ export function Planilha({ arquivo, cx }) {
     const comum = {
       dpr, c, motor, abaId, G, cores, familia, grade: !aba.semGrade, mesclas: mesc,
       sel: edit && edit.abaId === abaId && ehFormula ? null : sel, refsFormula: refsDaFormula,
-      circulos: circulos && circulos.abaId === abaId ? circulos.cels : null, copia: copia && !edit ? copia : null, spill, celular: cel, editando: !!edit && (cel || !!aba.fil), somenteLeitura, /* a grade só muda ao editar no celular ou com filtro (as setas somem) */
+      circulos: circulos && circulos.abaId === abaId ? circulos.cels : null, copia: ap ? (ap.f && ap.aba === abaId ? ap.f : null) : copia && !edit ? copia : null, spill, celular: cel, editando: !!edit && (cel || !!aba.fil), somenteLeitura, /* a grade só muda ao editar no celular ou com filtro (as setas somem) */
       destino: arrasto && arrasto.tipo === 'alca' ? arrasto.destino : null,
       quebras: quebrasVista,
       setas: setasDaAba, foco: prefs.foco && prefs.foco !== 'nao' ? corDoFoco(prefs.foco) : null, /* v0.6.333 */
@@ -2850,8 +2859,12 @@ export function Planilha({ arquivo, cx }) {
     const toqueDedo = ev.pointerType === 'touch';
     if (toqueDedo) {
       /* no dedo: decide no soltar (para não atrapalhar a rolagem) */
-      toque.current = { p, o, t: Date.now(), id: ev.pointerId, longo: setTimeout(() => { toque.current = null; if (!pincaRecente(pincaRef.current)) abrirMenuCelula(ev.clientX, ev.clientY, o); }, 550) };
+      toque.current = { p, o, t: Date.now(), id: ev.pointerId, longo: setTimeout(() => { toque.current = null; if (AP.estado()) return; if (!pincaRecente(pincaRef.current)) abrirMenuCelula(ev.clientX, ev.clientY, o); }, 550) };
       return;
+    }
+    if (AP.estado()) { /* v0.6.343 */
+      ev.preventDefault(); const eixo = eixoAp(o); if (!eixo || ev.button) return; const ant = ev.shiftKey && apAntes.current && apAntes.current.eixo === eixo && apAntes.current.aba === abaId ? apAntes.current : { eixo, l: o.l, c: o.c, aba: abaId }; apAntes.current = ant;
+      porAp(faixaAp(ant, o), ev.ctrlKey || ev.metaKey); setArrasto({ tipo: 'ap', ...ant, x0: p.x, y0: p.y }); try { cvRef.current.setPointerCapture(ev.pointerId); } catch { /* sem captura */ } return;
     }
     /* o pointerdown não traz o número de cliques: conta aqui (dois cliques em até 400 ms no mesmo lugar) */
     const agora = Date.now();
@@ -2934,6 +2947,7 @@ export function Planilha({ arquivo, cx }) {
     const col = Math.max(0, G.colEm(Math.max(G.hw + 1, Math.min(tam.W - 2, p.x))));
     switch (arrasto.tipo) {
       case 'sel': selecionar(l, col, { estender: true, ancora: arrasto.ancora, semRolar: true }); break;
+      case 'ap': if (AP.estado() && Math.hypot(p.x - arrasto.x0, p.y - arrasto.y0) > 5) { AP.arrastar(true); porAp(faixaAp(arrasto, { l, c: col })); } break;
       case 'apontar': apontar({ l1: arrasto.ancora.l, c1: arrasto.ancora.c, l2: l, c2: col }); break;
       case 'cols': setSel({ ativa: sel.ativa, faixas: [...sel.faixas.slice(0, -1), normalFaixa({ l1: 0, l2: MAX_LIN - 1, c1: arrasto.ancora, c2: col })] }); break;
       case 'lins': setSel({ ativa: sel.ativa, faixas: [...sel.faixas.slice(0, -1), normalFaixa({ c1: 0, c2: MAX_COL - 1, l1: arrasto.ancora, l2: l })] }); break;
@@ -2969,6 +2983,7 @@ export function Planilha({ arquivo, cx }) {
       const { o, t, p: toqueP } = toque.current;
       toque.current = null;
       if (Date.now() - t > 500) return;
+      if (AP.estado()) { const eixo = eixoAp(o), a = apAntes.current; if (!eixo) return; if (a && a.toque && a.eixo === eixo && a.aba === abaId) { apAntes.current = null; porAp(faixaAp(a, o)); } else { const n = { eixo, l: o.l, c: o.c, aba: abaId, toque: 1 }; apAntes.current = n; porAp(faixaAp(n, o)); } return; } /* v0.6.343: no dedo, a primeira e depois a última */
       const e = editRef.current;
       if (e && o.tipo === 'cel' && podeApontar(e)) { apontar({ l1: o.l, c1: o.c, l2: o.l, c2: o.c }); return; }
       if (e) { if (!confirmar(null)) return; }
@@ -3006,6 +3021,7 @@ export function Planilha({ arquivo, cx }) {
       for (const k of alvo) mud[`conteudo.abas.${abaId}.alt.${k}`] = a.h;
       mudar(mud, alvo.length > 1 ? `Altura de ${alvo.length} linhas` : `Altura da linha ${a.l + 1}`);
     }
+    if (a.tipo === 'ap') { AP.arrastar(false); return; }
     if (a.tipo === 'alca' && a.alvo) {
       const n = (a.alvo.l2 - a.alvo.l1 + 1) * (a.alvo.c2 - a.alvo.c1 + 1);
       if (n > 200000) { cx.avisar('Preenchimento grande demais.', { ic: 'aviso' }); return; }
@@ -3123,7 +3139,7 @@ export function Planilha({ arquivo, cx }) {
   const aoMenuObjeto = (ev) => { ev.preventDefault(); const el = ev.target.closest('[data-obj]'), o = el && objs.find((q) => q.id === el.getAttribute('data-obj')); if (!o) { aoMenuContexto(ev); return; } const ja = escolhidos.has(o.id), t = { ...tObj(), ...(ja ? {} : { escolhidos: OG.comGrupo(objs, [o.id]) }) }; if (!ja) setObjSel(o.id); setMenu({ x: ev.clientX, y: ev.clientY, itens: CO.menuDoObjeto(t, o, { abrir: abrirObjeto, trata: (id) => setTimeout(() => trataRef.current(id), 0), colar: () => colarPorBotao('tudo'), excluir: excluirObjeto }) }); }; /* v0.6.341 */
   const aoMenuContexto = (ev) => {
     ev.preventDefault();
-    if (editRef.current) return;
+    if (editRef.current || AP.estado()) return;
     const p = ponto(ev);
     abrirMenuCelula(ev.clientX, ev.clientY, ondeCaiu(G, p.x, p.y));
   };
@@ -3421,7 +3437,7 @@ export function Planilha({ arquivo, cx }) {
             <canvas ref={cvRef} className="pl-cv" role="grid" aria-label={'Planilha ' + ficha.nome + ', aba ' + aba.nome}
               aria-rowcount={MAX_LIN} aria-colcount={MAX_COL}
               onPointerDown={aoBaixar} onPointerMove={aoMover} onPointerUp={aoSoltar}
-              onMouseDown={(ev) => { const f = document.activeElement; if (f && (f.classList.contains('pl-cap') || f.classList.contains('ef-campo'))) ev.preventDefault(); else if (f && f.closest && f.closest('.pl-fx') && f.tagName === 'BUTTON') { ev.preventDefault(); if (!editRef.current && capRef.current) capRef.current.focus({ preventScroll: true }); } /* v0.4.7: depois dos botões da barra fx a grade volta a receber o teclado */ }}
+              onMouseDown={(ev) => { if (AP.estado()) { ev.preventDefault(); return; } const f = document.activeElement; if (f && (f.classList.contains('pl-cap') || f.classList.contains('ef-campo'))) ev.preventDefault(); else if (f && f.closest && f.closest('.pl-fx') && f.tagName === 'BUTTON') { ev.preventDefault(); if (!editRef.current && capRef.current) capRef.current.focus({ preventScroll: true }); } /* v0.4.7: depois dos botões da barra fx a grade volta a receber o teclado */ }}
               onPointerCancel={() => { if (toque.current) { clearTimeout(toque.current.longo); toque.current = null; } setArrasto(null); }} />
           </div>
         </div>
@@ -3656,8 +3672,9 @@ export function Planilha({ arquivo, cx }) {
         </div>
       )}
 
-      <div className="pl-rodape">
-        <AbasPlanilha c={c} abaId={abaId} juntas={edit && ehFormula && edit.ateAba ? abasEntre(c.ordem, abaId, edit.ateAba) : null} aoTrocar={(id, ev) => { if (edit && ehFormula) { if (ev && ev.shiftKey && id !== abaId) { juntarAbas(id); return; } setEdit({ ...edit, onde: 'barra', ateAba: null }); trocarAba(id, true); } else trocarAba(id); }} aoNova={novaAbaFn} aoMenu={menuAba} somenteLeitura={somenteLeitura} />
+      <BarraApontar />
+      <div className="pl-rodape" onMouseDownCapture={(ev) => { if (AP.estado()) ev.preventDefault(); }}>
+        <AbasPlanilha c={c} abaId={abaId} juntas={edit && ehFormula && edit.ateAba ? abasEntre(c.ordem, abaId, edit.ateAba) : null} aoTrocar={(id, ev) => { if (AP.estado()) { trocarAbaAp(id); return; } if (edit && ehFormula) { if (ev && ev.shiftKey && id !== abaId) { juntarAbas(id); return; } setEdit({ ...edit, onde: 'barra', ateAba: null }); trocarAba(id, true); } else trocarAba(id); }} aoNova={novaAbaFn} aoMenu={menuAba} somenteLeitura={somenteLeitura} />
         {/* v0.6.193 (R51): o zoom foi para a barra de status, com os modos de exibição (como no Excel) */}
       </div>
 

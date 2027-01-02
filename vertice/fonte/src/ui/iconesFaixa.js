@@ -159,6 +159,7 @@ export const NOVOS = {
   mostrarNivel: '<path d="M4 6h10M4 11h7M4 16h4"/><path class="t" d="M17 9v10M14.5 16.5 17 19l2.5-2.5"/>',
   localizarMais: '<circle cx="10" cy="10" r="5.5"/><path d="M14 14l5.5 5.5"/><path class="t" d="M17 4v5M14.5 6.5h5"/>',
   irEspecial: '<path d="M3 12h9M8.5 8l4 4-4 4"/><rect class="t" x="15" y="4" width="6" height="6" rx="1"/><rect x="15" y="14" width="6" height="6" rx="1" stroke-dasharray="2 1.6"/>', preencherSerie: '<path d="M5 5h3M5 10.5h5M5 16h8"/><path class="t" d="M18 4v15M14.8 15.8L18 19l3.2-3.2"/>', nomesSel: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path class="t" d="M3.5 9h17M9 9v11"/><path d="M12 13h5M12 16.5h3"/>', usarNome: '<path d="M4 7h9l4 5-4 5H4z"/><circle class="f" cx="7.5" cy="12" r="1.2"/><path class="t" d="M19 5v14"/>', /* v0.6.316 */
+  recolherCampo: '<rect class="t" x="3.5" y="3.5" width="17" height="17" rx="2"/><path class="t" d="M3.5 9.5h17M9.5 3.5v17"/><path d="M19 19l-7-7M12 17v-5h5"/>', /* v0.6.343 */
   irPara: '<path d="M4 12h12M12 7l5 5-5 5"/><path class="t" d="M20 5v14"/>',
   selSemelhante: '<path d="M4 6h7M4 12h7M4 18h7"/><path class="t" d="M14 4.5h6v3h-6zM14 10.5h6v3h-6zM14 16.5h6v3h-6z"/>',
   unicode: '<path d="M4 6v7a4 4 0 0 0 8 0V6"/><path class="t" d="M15 6h5M17.5 6v12"/>',

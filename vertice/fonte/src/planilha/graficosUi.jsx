@@ -3,7 +3,7 @@
    Como funciona: a prévia fica grande à esquerda; clicar numa parte dela (título, barra, eixo, legenda, fundo) abre
    o que dá para mudar daquela parte, à direita. Os estilos rápidos mudam tudo de uma vez; depois dá para ajustar o detalhe.
    Os gráficos do EFCdocs guardam as mudanças em g.fx; os que vieram do Excel mudam direto no plano (g.plano). */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react'; import { CampoCel } from './CampoCel.jsx';
 import { Janela, Icone, usarEsc } from '../ui/comum.jsx';
 import { ehFxResumo, NOVOS_CX, TIPOS_GRAFICO, NOME_TIPO, normalizarG, recomendar, cartaControle, numeroCurto } from './graficos.js';
 import { svgDoGrafico, svgDoPlano, planoDoGrafico, TEMA_CLARO } from './desenhoGrafico.js';
@@ -452,7 +452,7 @@ function AbaTipo({ fonteDados, aoTipoNovo, g, gv, ehX, tipo, rec, d, fx, setFx, 
     <>
       {ver('dados') && <section className="rg-cartao ge-s-dados">
         <span className="rg-cab">Dados</span>
-        {fonteDados ? <Campo rotulo="Origem"><output className="gr-resumo" data-gr-fonte>{fonteDados}</output></Campo> : ehResumo(fx) ? <Campo rotulo="Origem"><output className="gr-resumo" data-gr-resumo>Tabela dinâmica: o gráfico acompanha o resumo</output></Campo> : <Campo rotulo="Células"><input value={fx} data-gr-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} placeholder="A1:C20" /></Campo>}
+        {fonteDados ? <Campo rotulo="Origem"><output className="gr-resumo" data-gr-fonte>{fonteDados}</output></Campo> : ehResumo(fx) ? <Campo rotulo="Origem"><output className="gr-resumo" data-gr-resumo>Tabela dinâmica: o gráfico acompanha o resumo</output></Campo> : <Campo rotulo="Células"><CampoCel op={{}} nomeDoCampo="Células" value={fx} data-gr-fx spellCheck={false} onChange={(ev) => { setFx(ev.target.value); setErro(''); }} placeholder="A1:C20" /></Campo>}
         <label className="rg-chk"><input type="checkbox" checked={!!g.porLinhas} onChange={(ev) => muda({ porLinhas: ev.target.checked || undefined })} /> Cada linha é uma série (em vez de cada coluna)</label>
         {!fonteDados && <label className="rg-chk"><input type="checkbox" checked={!!g.op.ocultos} data-gr-ocultos onChange={(ev) => mudaOp({ ocultos: ev.target.checked || undefined })} /> Mostrar também linhas e colunas ocultas {lido.ocultas ? <em className="ge-nota">({lido.ocultas} oculta{lido.ocultas === 1 ? '' : 's'} fora agora, como no Excel)</em> : null}</label>}
         {lido.erro && <p className="rg-erro" role="alert">{lido.erro}</p>}

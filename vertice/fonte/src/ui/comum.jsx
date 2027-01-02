@@ -117,6 +117,12 @@ export function usarVoltar(fechar, ativo = true) {
 
 /** Janela (diálogo). Esc fecha só a de cima; toque fora fecha.
     v0.6.0 (estilo Camadas): cabeçalho com ícone opcional e subtítulo. */
+/** v0.6.343: a janela anda pelo título, como no Excel e no Word (só com mouse ou caneta, e sem sair da tela). */
+function arrastarPeloTitulo(ev) {
+  const j = ev.currentTarget.parentElement; if (ev.button || ev.pointerType === 'touch' || ev.target.closest('button, input, select, a') || innerWidth <= 700) return; const r = j.getBoundingClientRect(), [x0, y0] = (j._pos || [0, 0]), px = ev.clientX, py = ev.clientY, h = ev.currentTarget; ev.preventDefault(); h.setPointerCapture(ev.pointerId);
+  const mover = (e) => { const dx = Math.max(60 - r.right, Math.min(innerWidth - 60 - r.left, e.clientX - px)), dy = Math.max(-r.top, Math.min(innerHeight - 48 - r.top, e.clientY - py)); j._pos = [x0 + dx, y0 + dy]; j.style.translate = `${j._pos[0]}px ${j._pos[1]}px`; }, solta = () => { h.removeEventListener('pointermove', mover); h.removeEventListener('pointerup', solta); h.removeEventListener('pointercancel', solta); };
+  h.addEventListener('pointermove', mover); h.addEventListener('pointerup', solta); h.addEventListener('pointercancel', solta);
+}
 export function Janela({ titulo, children, aoFechar, classe = '', rodape, rotulo, icone, subtitulo, acoes }) {
   const ref = useRef(null);
   usarEsc(aoFechar, true, ref); usarVoltar(aoFechar);
@@ -133,7 +139,7 @@ export function Janela({ titulo, children, aoFechar, classe = '', rodape, rotulo
     <div className="fundo" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) aoFechar(); }}>
       <div className={'janela ' + classe} role="dialog" aria-modal="true" aria-label={rotulo || titulo} ref={ref} tabIndex={-1}>
         {titulo && (
-          <div className="janela-h">
+          <div className="janela-h" onPointerDown={arrastarPeloTitulo}>
             {icone && <span className="janela-ic" aria-hidden="true"><Icone n={icone} /></span>}
             <h2>{titulo}{subtitulo && <span className="janela-sub">{subtitulo}</span>}</h2>
             {acoes /* v0.6.190: ícones no canto de cima (a lixeira, pela regra do Elias) */}

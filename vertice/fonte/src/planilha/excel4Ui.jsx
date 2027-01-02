@@ -1,5 +1,5 @@
 /* Vértice Docs v0.6.331 — Planilha: as janelas da "Excel, parte 4": Filtro Avançado e Análise de Dados (carregadas só quando abrem). */
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react'; import { CampoCel } from './CampoCel.jsx';
 import { Icone, Janela } from '../ui/comum.jsx';
 import * as FA from './filtroAvancado.js';
 import * as AD from './analiseDados.js';
@@ -12,7 +12,7 @@ import './excel3.css'; import './hipoteses.css'; import './excel4.css';
 
 const Rod = ({ aoFechar, ok, rotulo, pode = true, dado, esq }) => <>{esq}<span className="sp" /><button type="button" className="btn sm" onClick={aoFechar}>Cancelar</button><button type="button" className="btn sm primary" {...{ [dado]: true }} disabled={!pode} onClick={ok}>{rotulo}</button></>;
 const plural = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
-const Campo = ({ nome, v, por, dado, ...r }) => <label className="campo-t">{nome}<input value={v} spellCheck={false} autoComplete="off" {...{ [dado]: true }} onChange={(e) => por(e.target.value)} {...r} /></label>;
+const Campo = ({ nome, v, por, dado, ...r }) => <label className="campo-t">{nome}<CampoCel nomeDoCampo={nome} op={{ outra: 1, ...(/-dest$/.test(dado) ? { uma: 1 } : {}) }} value={v} spellCheck={false} autoComplete="off" {...{ [dado]: true }} onChange={(e) => por(e.target.value)} {...r} /></label>;
 const Seg = ({ nome, v, por, ops, dado }) => <span className="rg-seg x4-seg" role="group" aria-label={nome}>{ops.map(([k, t]) => <button key={k} type="button" aria-pressed={v === k} {...{ [dado]: k }} onClick={() => por(k)}>{t}</button>)}</span>;
 
 /* ---------- Filtro Avançado ---------- */
@@ -69,7 +69,7 @@ export function JanelaAnalise({ x, area, f, aoFechar }) {
         <label className="campo-t x4-so-cel">Ferramenta<select value={id} onChange={(e) => { setErro(''); setId(e.target.value); }} data-an-escolha>{AD.FERRAMENTAS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
         <div className="x4-form">
           <p className="x4-oque">{F.oque}</p>
-          {F.campos && <div className="x4-campos">{F.campos.filter(visto).map((q) => (q[1] === 's' ? <label key={q[0]} className="dd-cab x4-larga"><input type="checkbox" data-an-campo={q[0]} checked={!!v(q)} onChange={(e) => por(q)(e.target.checked)} /><span>{q[2]}</span></label> : q[1] === 'e' ? <label key={q[0]} className="campo-t">{q[2]}<select value={v(q)} data-an-campo={q[0]} onChange={(e) => por(q)(e.target.value)}>{q[4].map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label> : <label key={q[0]} className={'campo-t' + (q[1] === 'a' ? ' x4-larga' : '')}>{rot(q)}<input value={v(q)} data-an-campo={q[0]} spellCheck={false} autoComplete="off" inputMode={q[1] === 'n' ? 'decimal' : undefined} placeholder={q[1] === 'a' ? 'A1:B20' : ''} onChange={(e) => por(q)(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); criar(); } }} /></label>))}</div>}
+          {F.campos && <div className="x4-campos">{F.campos.filter(visto).map((q) => (q[1] === 's' ? <label key={q[0]} className="dd-cab x4-larga"><input type="checkbox" data-an-campo={q[0]} checked={!!v(q)} onChange={(e) => por(q)(e.target.checked)} /><span>{q[2]}</span></label> : q[1] === 'e' ? <label key={q[0]} className="campo-t">{q[2]}<select value={v(q)} data-an-campo={q[0]} onChange={(e) => por(q)(e.target.value)}>{q[4].map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label> : <label key={q[0]} className={'campo-t' + (q[1] === 'a' ? ' x4-larga' : '')}>{rot(q)}{q[1] === 'a' ? <CampoCel nomeDoCampo={q[2]} op={{ outra: 1 }} value={v(q)} data-an-campo={q[0]} spellCheck={false} autoComplete="off" inputMode={q[1] === 'n' ? 'decimal' : undefined} placeholder={q[1] === 'a' ? 'A1:B20' : ''} onChange={(e) => por(q)(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); criar(); } }} /> : <input value={v(q)} data-an-campo={q[0]} spellCheck={false} autoComplete="off" inputMode={q[1] === 'n' ? 'decimal' : undefined} placeholder={q[1] === 'a' ? 'A1:B20' : ''} onChange={(e) => por(q)(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); criar(); } }} />}</label>))}</div>}
           {F.campos && <div className="x4-saida"><Seg nome="Onde pôr o resultado" v={onde} por={(k) => { setErro(''); setOnde(k); }} dado="data-an-onde" ops={[['nova', 'Numa aba nova'], ['aqui', 'Nesta aba']]} />{onde === 'aqui' && <Campo nome="A partir de" v={dest} por={(t) => { setErro(''); setDest(t); }} dado="data-an-dest" placeholder={letraCol((f ? f.c2 : 5) + 2) + '1'} />}</div>}
           {ligado && <p className="dd-dica">As contas ficam ligadas aos dados: mudou um número, o resultado acompanha.</p>}
           {erro && <p className="rg-erro" role="alert">{erro}</p>}

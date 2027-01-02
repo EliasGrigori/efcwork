@@ -1,5 +1,5 @@
 /* EFCdocs v0.6.0 — janela "Imprimir e PDF" da planilha (estilo Camadas): configurar página com prévia ao vivo. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react'; import { CampoCel } from './CampoCel.jsx';
 import { Janela, Icone } from '../ui/comum.jsx';
 import { PAPEIS, MARGENS, CM, normalizarImp, lerIntervalo } from './impressao.js';
 import { svgDaPagina } from './paginaDesenho.js';
@@ -105,7 +105,7 @@ export function JanelaImprimir({ imp0, nota, selecaoTexto, temVariasAbas, secao,
             {alvo === 'aba' && (
               <label className="rg-campo"><span>Área de impressão</span>
                 <span className="rg-linha">
-                  <input value={imp.area} data-imp-area placeholder="tudo que tem dado" spellCheck={false} onChange={(ev) => muda({ area: ev.target.value })} style={{ flex: 1 }} />
+                  <CampoCel op={{}} nomeDoCampo="Área" value={imp.area} data-imp-area placeholder="tudo que tem dado" spellCheck={false} onChange={(ev) => muda({ area: ev.target.value })} style={{ flex: 1 }} />
                   <button type="button" className="btn sm" onClick={() => muda({ area: selecaoTexto })}>Usar a seleção</button>
                   {imp.area && <button type="button" className="btn sm" data-imp-area-mais title="Acrescenta a seleção como outra parte: cada parte sai na página dela" onClick={() => muda({ area: imp.area.split(/[;,]/).filter((x) => x && x !== selecaoTexto).concat(selecaoTexto).join(';') })}>Acrescentar</button>}
                 </span>
@@ -163,8 +163,8 @@ export function JanelaImprimir({ imp0, nota, selecaoTexto, temVariasAbas, secao,
           </section>
           <section className="rg-cartao" data-imp-sec="titulos">
             <span className="rg-cab">Títulos de impressão (repetem em toda página)</span>
-            <label className="rg-campo"><span>Linhas no topo</span><input value={imp.titLin} data-imp-titlin placeholder="ex.: 1:1" spellCheck={false} onChange={(ev) => muda({ titLin: ev.target.value })} /></label>
-            <label className="rg-campo"><span>Colunas à esquerda</span><input value={imp.titCol} data-imp-titcol placeholder="ex.: A:A" spellCheck={false} onChange={(ev) => muda({ titCol: ev.target.value })} /></label>
+            <label className="rg-campo"><span>Linhas no topo</span><CampoCel op={{ eixo: 'lin' }} nomeDoCampo="Linhas no topo" value={imp.titLin} data-imp-titlin placeholder="ex.: 1:1" spellCheck={false} onChange={(ev) => muda({ titLin: ev.target.value })} /></label>
+            <label className="rg-campo"><span>Colunas à esquerda</span><CampoCel op={{ eixo: 'col' }} nomeDoCampo="Colunas à esquerda" value={imp.titCol} data-imp-titcol placeholder="ex.: A:A" spellCheck={false} onChange={(ev) => muda({ titCol: ev.target.value })} /></label>
             {errTit && <p className="rg-erro">Use linhas como 1:2 e colunas como A:B.</p>}
           </section>
           <CabecalhoRodape imp={imp} muda={muda} />
