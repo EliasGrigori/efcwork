@@ -100,7 +100,7 @@ export const COMANDOS = [
 
   C('editar.desfazer', 'Desfazer', 'desfazer', { sin: ['voltar', 'ctrl z'], atalho: 'Ctrl+Z', ed: true }),
   C('editar.refazer', 'Refazer', 'refazer', { sin: ['ctrl y'], atalho: 'Ctrl+Y', ed: true }),
-  C('editar.repetir', 'Repetir', 'repetir', { sin: ['repetir formatação', 'fazer de novo', 'f4', 'repetir última ação'], atalho: 'F4', chega: V610, mods: ['docx'], acao: 'planilha.editar' }), /* v0.6.110 (0.7.0f), como no Word */
+  C('editar.repetir', 'Repetir', 'repetir', { sin: ['repetir formatação', 'fazer de novo', 'f4', 'repetir última ação'], atalho: 'F4', chega: V610, mods: ['docx', 'planilha'], acao: 'planilha.editar' }), /* v0.6.110 (0.7.0f), como no Word */
   C('editar.colar', 'Colar', 'colar', { sin: ['ctrl v'], atalho: 'Ctrl+V', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   C('editar.recortar', 'Recortar', 'recortar', { sin: ['ctrl x'], atalho: 'Ctrl+X', chega: porModulo(V4, V605, null), acao: 'quadro.editar' }),
   C('editar.copiar', 'Copiar', 'copiar', { sin: ['ctrl c'], atalho: 'Ctrl+C', chega: porModulo(V4, V605, null) }),

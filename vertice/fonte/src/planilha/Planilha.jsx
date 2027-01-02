@@ -37,7 +37,7 @@ import { usarTabelaViva } from './tabelaUi.jsx';
 import { ligarPinca, pincaRecente, ancoraDaPinca } from './pinca.js'; import { usarEnterExcel } from './enterExcelUi.js'; /* v0.6.88 */ import { corDoFiltro } from './linhasFiltradas.js'; /* v0.6.97 */
 import { atalhoDe, fazerAtalho } from './atalhos.js';
 import { tratarFaixaExtra, estadoFaixaExtra, pedirTamanho, ajustarTamanho, quaisDe } from './faixaExtra.js'; import { abrirTextoColunas } from './textoColunasUi.jsx'; /* v0.6.36 */ import * as K from './contorno.js'; import { executarContorno } from './contornoUi.jsx'; /* v0.6.37 */ import { abrirSubtotal } from './subtotalUi.jsx'; /* v0.6.38 */ import { SetasDeFiltro, gravarFiltroComAviso, alternarFiltroDaCelula } from './filtrosUi.jsx'; import { alvoDoFiltro } from './filtrosTabela.js'; /* v0.6.40 (T2) */ import { Segmentacoes, abrirInserirLinhaDoTempo, abrirInserirSegmentacao } from './segmentacaoUi.jsx'; /* v0.6.41 (S1); v0.6.42 (S2) */ import { abrirDinamica, VistaDinamica } from './dinamicaVista.jsx'; import { bloqueioDaDinamica, naDinamica, quantasDinamicas, AVISO_DIN } from './dinamicaGuarda.js'; /* v0.6.226 */ import { ehFxResumo, fxDoResumo } from './graficos.js'; import { chaveDaRef, dinsDaAba, refDaCelula } from './dinamicasVarias.js'; /* v0.6.233 */ import { posDaSeg } from './segmentacao.js'; /* v0.6.228 */
-import { lerImagem } from './imagem.js'; import * as CO from './copiarObjetos.js'; /* v0.6.341 */
+import { lerImagem } from './imagem.js'; import * as CO from './copiarObjetos.js'; /* v0.6.341 */ import { REPETE, teclaDaGrade, teclaDoObjeto } from './teclado.js'; /* v0.6.342 */
 import { TEMA_CLARO, TEMA_ESCURO } from './desenhoGrafico.js';
 import { areaClara } from '../nucleo/temaCwork.js';
 import { JanelaGrafico, GraficoView, BarraGrafico } from './graficosUi.jsx';
@@ -458,6 +458,7 @@ export function Planilha({ arquivo, cx }) {
     else selecionar(l, col);
   };
   /* ponta móvel da seleção (o canto oposto à ativa) */
+  const ultimaAcao = useRef(null), estende = useRef(false), [estendendo, setEstendendo] = useState(false), porEstende = (v) => { estende.current = v; setEstendendo(v); }; /* v0.6.342: F4 repete, F8 estende a seleção */
   const faixaPonta = () => ({ l: faixa.l1 === sel.ativa.l ? faixa.l2 : faixa.l1, c: faixa.c1 === sel.ativa.c ? faixa.c2 : faixa.c1 });
 
   /* ---------- mudanças ---------- */
@@ -508,7 +509,7 @@ export function Planilha({ arquivo, cx }) {
   const ehNumeroDin = (l, col) => naDinamica(aba, l, col) && typeof valorGuardado(aba.cel[chave(l, col)]) === 'number';
   const verLinhasDin = (l, col) => { if (!ehNumeroDin(l, col)) return false; setDetalheDin({ n: Date.now(), abaId, l, c: col }); return true; };
   const comecarEdicao = useCallback(({ texto, modo = 'editar', onde = cel ? 'banda' : 'celula', cursor = null, l = sel.ativa.l, col = sel.ativa.c } = {}) => {
-    if (somenteLeitura) { avisarLeitura(); return; }
+    if (somenteLeitura) { avisarLeitura(); return; } if (estende.current) porEstende(false);
     const m = mesclaEm(mesc, l, col);
     if (m) { l = m.l1; col = m.c1; } if (naDinamica(aba, l, col)) { cx.avisar(AVISO_DIN, { ic: 'info' }); return; }
     const x = aba.cel[chave(l, col)]; if (texto == null && x && x.im && abrirFoto({ c, abaId, aba, ativa: { l, c: col }, mudar, cx })) return; /* v0.6.232: a célula com foto abre a foto */
@@ -1484,19 +1485,22 @@ export function Planilha({ arquivo, cx }) {
       if (o && (k === 'Enter' || k === 'F2')) { ev.preventDefault(); abrirObjeto(o); return; }
       if (k === 'Escape') { setObjSel(null); return; }
       if (ctrl && !ev.shiftKey && !ev.altKey && k.toLowerCase() === 'd' && !somenteLeitura) { ev.preventDefault(); CO.duplicarEscolhidos(tObj()); return; } /* v0.6.341 */
+      if (o && teclaDoObjeto(ev, { objs, escolhidos, atual: o.id, ex: { linhas, colunas }, somenteLeitura, gravarObjs: (l, r, op) => mudar(mudancaObjetos(abaId, l), r, 'editou', op), escolherObjs, mostrar: (q) => mostrarCelula(q.l, q.c) })) { ev.preventDefault(); return; } /* v0.6.342 */
       if (!ctrl && k.length > 1 && k !== 'Shift' && k !== 'Control' && k !== 'Alt' && k !== 'Meta') setObjSel(null);
     }
     if (k === 'ArrowDown' && ev.altKey && listaDaCelula(aba, sel.ativa.l, sel.ativa.c)) { ev.preventDefault(); abrirLista(); return; }
     if (k === 'F2' && ev.shiftKey && !somenteLeitura) { ev.preventDefault(); setJanela({ tipo: 'comentario', l: sel.ativa.l, c: sel.ativa.c }); return; }
+    if (k === 'Escape' && estende.current) { porEstende(false); return; } /* v0.6.342 */
+    if (teclaDaGrade(ev, { sel, faixa: normalFaixa(faixa), cl, cc0, usado, ponta: faixaPonta, andar, selecionar, setSel, mostrarCelula, motor, abaId, trata, avisar: cx.avisar, estende, aoEstender: porEstende, paginaCol: () => Math.max(1, Math.floor((tam.W - G.hw) / ((largPadrao(aba) || 64) * z)) - 1), irParaFaixas: (r) => { if (r.abaId !== abaId) { irPara({ abaId: r.abaId, ...r.faixas[0] }); return; } voltar.current.push({ abaId, sel }); setSel({ ativa: { l: r.faixas[0].l1, c: r.faixas[0].c1 }, faixas: r.faixas }); mostrarCelula(r.faixas[0].l1, r.faixas[0].c1); } })) { ev.preventDefault(); return; }
     const setas = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-    if (setas[k] && !(ev.altKey && ev.shiftKey && (k === 'ArrowLeft' || k === 'ArrowRight'))) { ev.preventDefault(); andar(setas[k][0], setas[k][1], { estender: ev.shiftKey, pular: ctrl }); return; } /* v0.6.37: Shift+Alt+→/← agrupa (atalhos.js) */
+    if (setas[k] && !(ev.altKey && ev.shiftKey && (k === 'ArrowLeft' || k === 'ArrowRight'))) { ev.preventDefault(); andar(setas[k][0], setas[k][1], { estender: ev.shiftKey || estende.current, pular: ctrl }); return; } /* v0.6.37: Shift+Alt+→/← agrupa (atalhos.js) */
     if (k === 'Tab') { ev.preventDefault(); andarTecla(0, ev.shiftKey ? -1 : 1, true); return; }
     if (k === 'Enter') { ev.preventDefault(); andarTecla(ev.shiftKey ? -1 : 1, 0); return; }
     if (k === 'PageDown' || k === 'PageUp') {
       ev.preventDefault();
       if (ctrl) { trocarAbaVizinha(k === 'PageDown' ? 1 : -1); return; }
       const n = Math.max(1, Math.floor((tam.H - G.hh) / (altPadrao(aba) * z)) - 1);
-      andar(k === 'PageDown' ? n : -n, 0, { estender: ev.shiftKey });
+      andar(k === 'PageDown' ? n : -n, 0, { estender: ev.shiftKey || estende.current });
       return;
     }
     if (k === 'Home') { ev.preventDefault(); if (ctrl) selecionar(cl, cc0); else selecionar(sel.ativa.l, cc0); return; }
@@ -1507,7 +1511,6 @@ export function Planilha({ arquivo, cx }) {
     if (k === 'Delete') { ev.preventDefault(); if (somenteLeitura) avisarLeitura(); else apagar(); return; }
     if (k === 'Backspace') { ev.preventDefault(); if (somenteLeitura) avisarLeitura(); else comecarEdicao({ texto: '', modo: 'entrar' }); return; }
     if (k === 'Escape') { if (probAberto) { setProbAberto(false); return; } setCopia(null); setPincel(null); return; }
-    if (k === 'F4' && !ctrl) { return; }
     const at = atalhoDe(ev); /* v0.6.23: atalhos do Excel em português (src/planilha/atalhos.js) */
     if (at) { ev.preventDefault(); fazerAtalho(at, atalhoCtx()); return; }
     if (ev.key === ' ' && ev.shiftKey && !ctrl) { ev.preventDefault(); setSel({ ativa: sel.ativa, faixas: [{ l1: faixa.l1, c1: 0, l2: faixa.l2, c2: MAX_COL - 1 }] }); return; }
@@ -1519,7 +1522,7 @@ export function Planilha({ arquivo, cx }) {
   const atalhoCtx = () => ({ trata, executar: cx.executar, avisar: cx.avisar, agora: inserirAgora, faixa: () => normalFaixa(faixa), maxLin: MAX_LIN, maxCol: MAX_COL,
     tudo: () => setSel({ ativa: sel.ativa, faixas: [{ l1: 0, c1: 0, l2: MAX_LIN - 1, c2: MAX_COL - 1 }] }), regiao: () => setSel({ ativa: sel.ativa, faixas: [regiaoAtual(sel.ativa.l, sel.ativa.c)] }),
     formulaDeCima: () => { if (somenteLeitura) cx.avisar('Seu perfil não permite esta ação.', { ic: 'aviso' }); else if (sel.ativa.l) comecarEdicao({ texto: textoParaEditar(aba.cel[chave(sel.ativa.l - 1, sel.ativa.c)], {}) }); },
-    bordas: (tipo, nome) => aplicarLote(O.aplicarBordas(c, abaId, sel.faixas, tipo), 'Bordas: ' + nome.toLowerCase()), zoom: (d) => setZ((v) => Math.max(Z_MIN, Math.min(Z_MAX, Math.round((v + d) * 10) / 10))) });
+    bordas: (tipo, nome) => bordear(tipo, nome), zoom: (d) => setZ((v) => Math.max(Z_MIN, Math.min(Z_MAX, Math.round((v + d) * 10) / 10))) });
   const inserirAgora = (tipo) => {
     if (somenteLeitura) return;
     const v = tipo === 'data' ? serialHoje() : serialAgora() - serialHoje();
@@ -1686,8 +1689,9 @@ export function Planilha({ arquivo, cx }) {
       } }),
     };
   })();
+  const bordear = (tipo, nome) => { ultimaAcao.current = { borda: [tipo, nome] }; aplicarLote(O.aplicarBordas(c, abaId, sel.faixas, tipo), 'Bordas: ' + nome.toLowerCase()); }; /* v0.6.342 */
   const formatarSel = (fn, rotulo) => {
-    if (formatarTrecho(fn)) return; /* v0.6.311: editando, com um trecho escolhido: só nele */
+    ultimaAcao.current = { fn, rotulo }; if (formatarTrecho(fn)) return; /* v0.6.311: editando, com um trecho escolhido: só nele */
     const lote = O.mudarEstilo(c, abaId, sel.faixas, fn), ls = new Set(); for (const f0 of sel.faixas) { const f = normalFaixa(f0); if (f.l2 - f.l1 < 3000) for (let l = f.l1; l <= f.l2; l++) if (cheias.porLin.has(l)) ls.add(l); }
     if (!lote.vazio && ls.size) acompanharTexto({ c, abaId, lote, linhas: ls, cheias, textoDe: textoVisto }); /* v0.6.302: a linha acompanha a quebra e o tamanho da letra */
     aplicarLote(lote, rotulo);
@@ -2305,6 +2309,7 @@ export function Planilha({ arquivo, cx }) {
         cx.perguntar({ Componente: JanelaIrEspecial, props: { subtitulo: contaCelulas(sel.faixas) > 1 ? `Dentro de ${nomeSel()}` : 'Na aba inteira', aoIr: ir } });
       };
   const trata = (id) => {
+    if (REPETE.test(id)) ultimaAcao.current = { cmd: id }; /* v0.6.342: o F4 repete */
     if (id.startsWith('editar.irEspecial') && !painelAtivo) { abrirIrEspecial(id.split('|')[1]); return true; }
     const ed = (fn) => { if (somenteLeitura) { cx.avisar('Seu perfil não permite esta ação.', { ic: 'aviso' }); return true; } fn(); return true; };
     /* v0.6.7: na aba Painel, os comandos de células não valem; Imprimir e PDF fazem o painel numa página */
@@ -2366,6 +2371,7 @@ export function Planilha({ arquivo, cx }) {
       case 'formatar.esquerda': return ed(() => alinharSel('e', 'Alinhar à esquerda'));
       case 'formatar.centro': return ed(() => alinharSel('c', 'Centralizar'));
       case 'formatar.aumentarRecuo': case 'formatar.diminuirRecuo': return ed(() => formatarSel((e) => { const n = Math.max(0, Math.min(15, (e.ind || 0) + (id === 'formatar.aumentarRecuo' ? 1 : -1))); return { ...e, ind: n || undefined, al: n && e.al !== 'd' ? 'e' : e.al }; }, id === 'formatar.aumentarRecuo' ? 'Aumentar recuo' : 'Diminuir recuo')); /* v0.6.194 (R51) */
+      case 'editar.repetir': { const u = ultimaAcao.current; if (!u) { cx.avisar('Ainda não há o que repetir: mude a letra, a cor, a borda ou insira uma linha e use o F4 em outro lugar.', { ic: 'info' }); return true; } return ed(() => { if (u.cmd) trata(u.cmd); else if (u.borda) bordear(...u.borda); else formatarSel(u.fn, u.rotulo); }); } /* v0.6.342 */
       case 'editar.irParaPl': setTimeout(() => { const n = document.querySelector('.pl-nome'); if (n) n.focus(); }, 0); cx.avisar('Ir para: escreva o endereço ou o nome na Caixa de Nome e aperte Enter.', { ic: 'busca' }); return true;
       case 'formatar.direita': return ed(() => alinharSel('d', 'Alinhar à direita'));
       case 'formatar.quebrar': return ed(() => alternarEstilo('qb', 'Quebrar texto'));
@@ -2612,7 +2618,7 @@ export function Planilha({ arquivo, cx }) {
   const abrirMenuBordas = () => {
     const b = document.querySelector('[data-cmd="formatar.bordas"]');
     const r = b ? b.getBoundingClientRect() : { left: 200, bottom: 150 };
-    const op = (nome, tipo) => ({ nome, ic: 'borda', fazer: () => aplicarLote(O.aplicarBordas(c, abaId, sel.faixas, tipo), 'Bordas: ' + nome.toLowerCase()) });
+    const op = (nome, tipo) => ({ nome, ic: 'borda', fazer: () => bordear(tipo, nome) });
     setMenu({ x: r.left, y: r.bottom + 4, itens: [op('Todas as bordas', 'todas'), op('Contorno', 'contorno'), op('Contorno grosso', 'grossa'), op('Embaixo', 'baixo'), op('Em cima', 'cima'), op('À esquerda', 'esq'), op('À direita', 'dir'), '-', op('Sem bordas', 'nenhuma')] });
   };
 
@@ -2728,7 +2734,7 @@ export function Planilha({ arquivo, cx }) {
         formatar: (v) => formatar(v, nfAtivo && !/%/.test(nfAtivo) ? nfAtivo : 'General').t,
         semLugar: faixa.l1 !== faixa.l2 && faixa.c1 !== faixa.c2 && false,
         dica: edit ? (ehFormula ? 'Digitando fórmula: clique nas células ou use as setas para apontar' : 'Digitando') : null,
-        modo: trabalhando ? trabalhando : !edit ? (motor.pend && motor.pend.size ? 'Calcular' : aba.modoP && modoAtual(aba) ? 'Modo: ' + modoAtual(aba).nome : 'Pronto') /* v0.6.333: no cálculo manual */ : edit.modo === 'editar' ? 'Editar' : 'Inserir', /* v0.6.193 (R51): o modo, como no canto do Excel */
+        modo: trabalhando ? trabalhando : !edit ? (motor.pend && motor.pend.size ? 'Calcular' : estendendo ? 'Estender Seleção' : aba.modoP && modoAtual(aba) ? 'Modo: ' + modoAtual(aba).nome : 'Pronto') /* v0.6.333: no cálculo manual */ : edit.modo === 'editar' ? 'Editar' : 'Inserir', /* v0.6.193 (R51): o modo, como no canto do Excel */
         zoom: z, zMin: Z_MIN, zMax: Z_MAX, vista,
         acoes: {
           zoom: (v) => setZ(Math.max(Z_MIN, Math.min(Z_MAX, Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : 1))),
@@ -2740,7 +2746,7 @@ export function Planilha({ arquivo, cx }) {
       },
       zoom: z,
     });
-  }, [calc, prefs.status, faixa, abaId, z, edit && !!edit, edit && edit.modo, ehFormula, estiloAtivo.nf, c, vista, trabalhando, edit && letraDoTrecho(), motor.pend && motor.pend.size, motor.rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [calc, prefs.status, faixa, abaId, z, edit && !!edit, edit && edit.modo, ehFormula, estiloAtivo.nf, c, vista, trabalhando, estendendo, edit && letraDoTrecho(), motor.pend && motor.pend.size, motor.rev]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* v0.6.4: zoom do navegador muda a densidade da tela: redesenha na hora para as letras não ficarem borradas */
   const [densidade, setDensidade] = useState(0);
@@ -2879,9 +2885,9 @@ export function Planilha({ arquivo, cx }) {
       }
       if (!ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !pincel && caixaEm(c, abaId, motor, o.l, o.c) && naCaixa({ G, c, motor, abaId, mesclas: mesc }, o.l, o.c, p.x, p.y, 2)) { ev.preventDefault(); selecionar(o.l, o.c, { semRolar: true }); marcarCaixas([{ l1: o.l, c1: o.c, l2: o.l, c2: o.c }]); return; } /* v0.6.333 */
       if (detalhe === 2 && !ev.shiftKey) { if (!verLinhasDin(o.l, o.c)) comecarEdicao({ modo: 'editar', l: o.l, col: o.c }); return; }
-      if (ev.shiftKey) selecionar(o.l, o.c, { estender: true, semRolar: true });
+      if (ev.shiftKey || estende.current) selecionar(o.l, o.c, { estender: true, semRolar: true });
       else selecionar(o.l, o.c, { adicionar: ev.ctrlKey || ev.metaKey, semRolar: true });
-      setArrasto({ tipo: 'sel', ancora: ev.shiftKey ? sel.ativa : { l: o.l, c: o.c } });
+      setArrasto({ tipo: 'sel', ancora: ev.shiftKey || estende.current ? sel.ativa : { l: o.l, c: o.c } });
       try { cvRef.current.setPointerCapture(ev.pointerId); } catch { /* sem captura */ }
     } else if (o.tipo === 'col') {
       const f = { l1: 0, l2: MAX_LIN - 1, c1: ev.shiftKey ? sel.ativa.c : o.c, c2: o.c };

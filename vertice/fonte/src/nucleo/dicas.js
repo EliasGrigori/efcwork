@@ -741,6 +741,7 @@ export const ATALHOS = {
        com o app instalado vale Ctrl+N; em qualquer lugar valem Ctrl+2 e Ctrl+Alt+N. Ctrl+B é Salvar, como no Excel em português. */
     'formatar.negrito': 'Ctrl+N', 'formatar.italico': 'Ctrl+I', 'formatar.sublinhado': 'Ctrl+S', 'formatar.tachado': 'Ctrl+5', 'arquivo.salvar': 'Ctrl+B',
     'formatar.formatoNumero': 'Ctrl+1', 'formatar.moeda': 'Ctrl+Shift+$', 'formatar.porcentagem': 'Ctrl+Shift+%',
+    'editar.repetir': 'F4', 'planilha.reexibir': 'Ctrl+Shift+9', 'planilha.reexibirColuna': 'Ctrl+Shift+0', 'dados.reaplicar': 'Ctrl+Alt+L', /* v0.6.342 */
     'editar.preencherBaixo': 'Ctrl+D', 'editar.preencherDireita': 'Ctrl+R', 'formula.usarNome': 'F3', 'formula.nomesDaSelecao': 'Ctrl+Shift+F3', 'editar.localizar': 'Ctrl+L',
     'formula.autosoma': 'Alt+=', 'exibir.barraFormula': 'Ctrl+Shift+U', 'planilha.limparConteudo': 'Delete',
     'inserir.link': 'Ctrl+K', 'inserir.tabela': 'Ctrl+Alt+T', 'dados.filtrar': 'Ctrl+Shift+L', 'formula.inserir': 'Shift+F3',
